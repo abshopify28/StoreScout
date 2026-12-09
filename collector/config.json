@@ -1,0 +1,13 @@
+{
+  "keywords": [
+    "shop", "store", "boutique", "official", "brand",
+    "beauty", "skincare", "cosmetics", "jewelry", "fashion", "apparel", "wear",
+    "pet", "home", "decor", "kitchen", "fitness", "health", "baby", "kids",
+    "gadget", "tech", "outdoor", "gift", "co"
+  ],
+  "lookbackDays": 2,
+  "maxChecksPerRun": 1500,
+  "concurrency": 12,
+  "timeBudgetMinutes": 40,
+  "lookupRegistrationDate": true
+}

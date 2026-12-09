@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StoreScout – New Shopify Store Finder</title>
+  <meta name="description" content="Find newly launched Shopify stores, see their theme, apps and contact info, and export them as leads.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">◆</span>
+      <span>StoreScout</span>
+      <small>new Shopify store finder</small>
+    </div>
+    <button id="settingsBtn" class="btn ghost" type="button">⚙ Settings</button>
+  </header>
+
+  <main class="container">
+    <!-- Settings -->
+    <section id="settingsPanel" class="card hidden">
+      <h2>Settings</h2>
+      <div class="grid2">
+        <label>CORS proxy
+          <select id="proxySelect">
+            <option value="corsproxy">corsproxy.io</option>
+            <option value="allorigins">allorigins.win</option>
+            <option value="codetabs">codetabs.com</option>
+            <option value="custom">Custom…</option>
+            <option value="none">None (direct)</option>
+          </select>
+        </label>
+        <label>Custom proxy URL
+          <input id="customProxy" type="text" placeholder="https://your-proxy.example/?url={url}">
+        </label>
+        <label>Parallel checks
+          <input id="concurrency" type="number" min="1" max="10" value="4">
+        </label>
+        <label>Request timeout (seconds)
+          <input id="timeout" type="number" min="5" max="120" value="20">
+        </label>
+      </div>
+      <p class="hint">Browsers block pages from reading other websites directly, so requests go through a public CORS proxy. If one proxy is slow or rate-limited, switch to another. For heavy use, run your own proxy and paste its URL with <code>{url}</code> where the target address goes.</p>
+      <button id="saveSettings" class="btn primary" type="button">Save settings</button>
+    </section>
+
+    <div class="grid2">
+      <!-- Discover -->
+      <section class="card">
+        <h2><span class="step">1</span> Discover new domains</h2>
+        <p class="hint">Searches public SSL certificate logs (crt.sh) for domains that received a certificate recently, then checks each one for Shopify. New stores on a custom domain usually appear within hours of connecting it.</p>
+        <label>Keywords (comma separated)
+          <input id="keywords" type="text" value="shop, store, boutique">
+        </label>
+        <div class="row">
+          <label>Certificate issued in last
+            <select id="days">
+              <option value="1">24 hours</option>
+              <option value="3" selected>3 days</option>
+              <option value="7">7 days</option>
+            </select>
+          </label>
+          <label>Max domains to check
+            <input id="maxCandidates" type="number" value="150" min="10" max="2000">
+          </label>
+        </div>
+        <p class="hint small">Tip: niche words find better leads (e.g. <code>skincare, petsupply, jewelry</code>). Use <code>%</code> for your own pattern, e.g. <code>%.store</code> for .store domains.</p>
+        <button id="discoverBtn" class="btn primary" type="button">Find &amp; check new stores</button>
+      </section>
+
+      <!-- Paste list -->
+      <section class="card">
+        <h2><span class="step">2</span> Check your own list</h2>
+        <p class="hint">Paste domains or URLs, one per line. Each one is checked for Shopify and enriched with store name, country, product count, launch estimate, theme, apps and contact details.</p>
+        <textarea id="domainList" rows="7" placeholder="example-store.com&#10;https://another-shop.co"></textarea>
+        <button id="checkListBtn" class="btn primary" type="button">Check these domains</button>
+      </section>
+    </div>
+
+    <!-- Progress -->
+    <section id="progressCard" class="card hidden">
+      <div class="progress-head">
+        <span id="progressText">Working…</span>
+        <button id="stopBtn" class="btn ghost small" type="button">Stop</button>
+      </div>
+      <div class="progress"><div id="progressBar"></div></div>
+      <div id="log" class="log"></div>
+    </section>
+
+    <!-- Results -->
+    <section class="card">
+      <div class="results-head">
+        <h2>Leads <span id="leadCount" class="pill">0</span></h2>
+        <div class="actions">
+          <button id="exportBtn" class="btn" type="button">Export CSV</button>
+          <button id="clearBtn" class="btn danger" type="button">Clear all</button>
+        </div>
+      </div>
+
+      <div id="dbBar" class="dbbar">
+        <span id="dbStatus">Loading database…</span>
+        <label>Show
+          <select id="dbMonths">
+            <option value="1">This month</option>
+            <option value="2">Last 2 months</option>
+            <option value="3" selected>Last 3 months</option>
+            <option value="all">All months</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="filters">
+        <input id="search" type="search" placeholder="Search name, domain, email, theme, app…">
+        <label>Launched within
+          <select id="fAge">
+            <option value="0">any time</option>
+            <option value="7">7 days</option>
+            <option value="30">30 days</option>
+            <option value="90">90 days</option>
+          </select>
+        </label>
+        <label>Max products
+          <input id="fMaxProducts" type="number" min="0" placeholder="any">
+        </label>
+        <label>Lead status
+          <select id="fStatus">
+            <option value="">all</option>
+            <option>New</option>
+            <option>Contacted</option>
+            <option>Replied</option>
+            <option>Won</option>
+            <option>Skip</option>
+          </select>
+        </label>
+        <label class="check"><input type="checkbox" id="fEmail"> Has email</label>
+        <label class="check"><input type="checkbox" id="fPassword"> Pre-launch only</label>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Store</th>
+              <th>Status</th>
+              <th>Location</th>
+              <th>Products</th>
+              <th>Est. launch</th>
+              <th>Theme</th>
+              <th>Contact</th>
+              <th>Apps</th>
+              <th>Gaps</th>
+              <th>Lead</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="leadsBody"></tbody>
+        </table>
+        <p id="emptyState" class="empty">No leads yet. Run a discovery or paste some domains above.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    The database grows automatically every 6 hours via GitHub Actions. Your lead statuses and manual checks are saved in this browser.
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
