@@ -36,6 +36,7 @@ const statusMap = loadJSON(STATUS_KEY, {});
 const hidden = new Set(loadJSON(HIDDEN_KEY, []));
 let busy = false;
 let stopRequested = false;
+let jobCtrl = null;          // aborting this cancels every request of the running job
 
 const saveLeads = () => saveJSON(LEADS_KEY, leads);
 const saveStatus = () => saveJSON(STATUS_KEY, statusMap);
@@ -82,6 +83,9 @@ async function fetchVia(kind, url, timeout) {
 
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeout);
+  const job = jobCtrl;
+  const onStop = () => ctrl.abort();
+  if (job) { if (job.signal.aborted) ctrl.abort(); else job.signal.addEventListener('abort', onStop); }
   try {
     const res = await fetch(reqUrl, { signal: ctrl.signal });
     const text = await res.text();
@@ -92,8 +96,11 @@ async function fetchVia(kind, url, timeout) {
     const proxyFailed = res.status === 403 || res.status === 429 || res.status >= 500 || res.status === 0;
     return { ok: res.ok, status: res.status, text, reached: !proxyFailed, proxyFailed, error: proxyFailed ? `${kind} returned ${res.status}` : '' };
   } catch (e) {
-    return { ok: false, status: 0, text: '', reached: false, proxyFailed: true, error: e.name === 'AbortError' ? `${kind} timed out` : `${kind} blocked` };
-  } finally { clearTimeout(timer); }
+    return { ok: false, status: 0, text: '', reached: false, proxyFailed: true, error: stopRequested ? 'stopped' : e.name === 'AbortError' ? `${kind} timed out` : `${kind} blocked` };
+  } finally {
+    clearTimeout(timer);
+    if (job) job.signal.removeEventListener('abort', onStop);
+  }
 }
 
 async function fetchText(url, { timeout = settings.timeout * 1000 } = {}) {
@@ -258,6 +265,7 @@ async function processDomains(items, keepAll) {
   await runPool(items, async ({ domain, certSeen }) => {
     try {
       const r = await checkStore(domain, certSeen);
+      if (stopRequested) return;              // stopped: ignore half-finished checks
       if (r.status === 'unreachable') {
         unreachable++;
         log(`✗ Couldn't open ${domain} (${r.error})`, 'warn');
@@ -278,8 +286,8 @@ async function processDomains(items, keepAll) {
     setProgress(done, items.length, `Checked ${done}/${items.length} · ${hits} stores found${unreachable ? ` · ${unreachable} couldn't be opened` : ''}`);
   }, Math.max(1, Math.min(10, settings.concurrency)));
 
-  if (stopRequested) log('Stopped.', 'warn');
-  else log(`Done. ${hits} stores found.`, 'ok');
+  if (stopRequested) return;
+  log(`Done. ${hits} stores found.`, 'ok');
   if (unreachable && unreachable === done) {
     log(ownApi
       ? 'No site could be opened. Check the addresses are correct and the sites are online.'
@@ -291,13 +299,21 @@ async function startJob(fn) {
   if (busy) return;
   busy = true;
   stopRequested = false;
+  jobCtrl = new AbortController();
   toggleButtons(true);
+  $('#stopBtn').disabled = false;
   $('#progressCard').classList.remove('hidden');
   $('#log').innerHTML = '';
   try { await fn(); } finally {
     busy = false;
+    jobCtrl = null;
     toggleButtons(false);
+    $('#stopBtn').disabled = true;
     $('#progressBar').classList.remove('indeterminate');
+    if (stopRequested) {
+      $('#progressText').textContent = 'Stopped.';
+      log('Stopped.', 'warn');
+    }
   }
 }
 
@@ -350,7 +366,57 @@ function refreshFilterOptions() {
   fillSelect('#fCategory', D.categories, (c) => `${c}${kc[c] ? ` (${kc[c]})` : ''}`);
 }
 
-function filteredLeads() {
+/* ---------- Launch date picker ---------- */
+
+let selectedDay = '';   // 'YYYY-MM-DD' in your local time, '' = all dates
+const pad2 = (n) => String(n).padStart(2, '0');
+function localDay(ts) {
+  const d = new Date(ts);
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+function firstDay() {
+  return (dbIndex && dbIndex.since) || '2026-12-01';
+}
+
+function renderDays(baseRows) {
+  const counts = {};
+  for (const l of baseRows) {
+    const t = launchTs(l);
+    if (t) { const k = localDay(t); counts[k] = (counts[k] || 0) + 1; }
+  }
+  const days = [];
+  const start = new Date(`${firstDay()}T00:00:00`);
+  for (let d = new Date(); d >= start; d.setDate(d.getDate() - 1)) days.push(localDay(d.getTime()));
+  const chip = (k, top, bottom, n, cls = '') =>
+    `<button type="button" class="day${k === selectedDay ? ' on' : ''}${n ? '' : ' zero'}${cls}" data-day="${k}">
+      <span class="d-top">${top}</span><span class="d-mid">${bottom}</span><span class="d-n">${n} store${n === 1 ? '' : 's'}</span></button>`;
+  const allCount = baseRows.length;
+  $('#dayStrip').innerHTML = chip('', 'All', 'dates', allCount, ' all') + days.map((k) => {
+    const d = new Date(`${k}T00:00:00`);
+    const top = d.toLocaleDateString(undefined, { weekday: 'short' });
+    const mid = d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+    return chip(k, top, mid, counts[k] || 0);
+  }).join('');
+  const picker = $('#dayPicker');
+  picker.min = firstDay();
+  picker.max = localDay(Date.now());
+  picker.value = selectedDay;
+  $('#dayLabel').textContent = selectedDay
+    ? `Showing stores launched on ${new Date(`${selectedDay}T00:00:00`).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}`
+    : 'Click a date to see the stores launched that day.';
+}
+
+function selectDay(k) {
+  selectedDay = k || '';
+  if (selectedDay) $('#fAge').value = '0';
+  render();
+  if (selectedDay) {
+    const on = $('#dayStrip .day.on');
+    if (on) on.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+  }
+}
+
+function filteredLeads(ignoreDay = false) {
   const niche = D.nicheTerms($('#niche').value);
   const q = $('#search').value.trim().toLowerCase();
   const platform = $('#fPlatform').value;
@@ -375,6 +441,10 @@ function filteredLeads() {
       if (age) {
         const t = launchTs(l);
         if (!t || t < Date.now() - age * DAY) return false;
+      }
+      if (selectedDay && !ignoreDay) {
+        const t = launchTs(l);
+        if (!t || localDay(t) !== selectedDay) return false;
       }
       if (q) {
         const hay = [l.name, l.domain, l.myshopify, l.theme, l.platform, l.category, countryName(l.country), l.description,
@@ -424,6 +494,7 @@ function rowHTML(l) {
 
 function render() {
   refreshFilterOptions();
+  renderDays(filteredLeads(true));
   const rows = filteredLeads();
   const total = allLeads().length;
   $('#leadsBody').innerHTML = rows.slice(0, 1000).map(rowHTML).join('');
@@ -538,7 +609,7 @@ $('#discoverBtn').addEventListener('click', () => startJob(async () => {
   const max = Math.max(1, Number($('#maxCandidates').value) || 150);
   setIndeterminate('Searching certificate logs…');
   const candidates = await discover(keywords, days, max);
-  if (stopRequested) { log('Stopped.', 'warn'); return; }
+  if (stopRequested) return;
   log(`${candidates.length} new domains to check.`);
   await processDomains(candidates, false);
 }));
@@ -552,8 +623,11 @@ $('#checkListBtn').addEventListener('click', () => startJob(async () => {
 }));
 
 $('#stopBtn').addEventListener('click', () => {
+  if (!busy) return;
   stopRequested = true;
-  $('#progressText').textContent = 'Stopping after current requests…';
+  if (jobCtrl) jobCtrl.abort();               // cancels every request immediately
+  $('#stopBtn').disabled = true;
+  $('#progressText').textContent = 'Stopping…';
 });
 
 $('#exportBtn').addEventListener('click', exportCSV);
@@ -589,6 +663,7 @@ $('#resetFilters').addEventListener('click', () => {
   updateNicheHint();
   ['#fPlatform', '#fCountry', '#fCategory', '#fStatus'].forEach((s) => { $(s).value = ''; });
   $('#fAge').value = '0';
+  selectedDay = '';
   $('#search').value = '';
   $('#fMaxProducts').value = '';
   $('#fEmail').checked = false;
@@ -617,6 +692,12 @@ $('#leadsBody').addEventListener('click', (e) => {
   .forEach((s) => $(s).addEventListener(s === '#search' || s === '#fMaxProducts' ? 'input' : 'change', render));
 
 $('#dbMonths').addEventListener('change', loadDatabase);
+$('#dayStrip').addEventListener('click', (e) => {
+  const b = e.target.closest('.day');
+  if (b) selectDay(b.dataset.day);
+});
+$('#dayPicker').addEventListener('change', (e) => selectDay(e.target.value));
+$('#fAge').addEventListener('change', () => { if ($('#fAge').value !== '0') { selectedDay = ''; render(); } });
 
 initSettingsForm();
 updateNicheHint();

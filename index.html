@@ -5,12 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>StoreScout – New Store Finder</title>
   <meta name="description" content="Find newly launched Shopify and ecommerce stores, filter by platform, country, category and launch date, and export them as leads.">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
-      <span class="logo">◆</span>
+      <img class="logo-img" src="logo.png" alt="StoreScout logo" width="36" height="36">
       <span>StoreScout</span>
       <small>new store finder</small>
     </div>
@@ -59,6 +62,12 @@
         <input id="niche" type="text" placeholder="Leave empty for ALL new stores, or type a niche: skincare, pet, jewelry">
       </label>
       <p id="nicheHint" class="hint small niche-hint"></p>
+      <div class="day-head">
+        <span class="day-title">LAUNCH DATE</span>
+        <label class="day-pick">or pick a date <input id="dayPicker" type="date"></label>
+      </div>
+      <div id="dayStrip" class="day-strip"></div>
+      <p id="dayLabel" class="hint small day-label"></p>
       <div class="focus-grid">
         <label>PLATFORM<select id="fPlatform"><option value="">All</option></select></label>
         <label>COUNTRY<select id="fCountry"><option value="">All</option></select></label>
@@ -111,7 +120,7 @@
     <section id="progressCard" class="card hidden">
       <div class="progress-head">
         <span id="progressText">Working…</span>
-        <button id="stopBtn" class="btn ghost small" type="button">Stop</button>
+        <button id="stopBtn" class="btn danger small" type="button">■ Stop</button>
       </div>
       <div class="progress"><div id="progressBar"></div></div>
       <div id="log" class="log"></div>

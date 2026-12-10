@@ -227,3 +227,27 @@ td select { width: 110px; margin: 0; padding: 5px 8px; font-size: 12px; }
 .niche-label { margin: 0 0 4px; letter-spacing: .06em; }
 .niche-label input { background: var(--card); padding: 12px 14px; font-size: 15px; margin-top: 6px; }
 .niche-hint { margin: 4px 0 16px; }
+
+/* Logo */
+.logo-img { width: 36px; height: 36px; object-fit: contain; align-self: center; }
+.brand { align-items: center; }
+
+/* Launch date strip */
+.day-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 4px 0 8px; flex-wrap: wrap; }
+.day-title { font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: .06em; }
+.day-pick { margin: 0; display: flex; align-items: center; gap: 8px; font-weight: 500; }
+.day-pick input { width: auto; margin: 0; padding: 6px 10px; background: var(--card); }
+.day-strip { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 10px; scroll-snap-type: x proximity; }
+.day {
+  flex: 0 0 auto; min-width: 86px; display: flex; flex-direction: column; align-items: center; gap: 1px;
+  padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--card);
+  color: var(--text); cursor: pointer; font: inherit; scroll-snap-align: start; transition: border-color .15s, background .15s;
+}
+.day:hover { border-color: var(--accent); }
+.day .d-top { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.day .d-mid { font-size: 15px; font-weight: 700; }
+.day .d-n { font-size: 11px; color: var(--accent); font-weight: 600; }
+.day.zero .d-n { color: var(--muted); font-weight: 400; }
+.day.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.day.on .d-top, .day.on .d-n { color: #fff; }
+.day-label { margin: 2px 0 16px; }
