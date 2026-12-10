@@ -9,6 +9,7 @@ Finds newly launched Shopify stores and turns them into leads, like FisherLeads,
   3. collects store name, country/city, currency, product count, price range, domain registration date (RDAP), first-product date, theme, apps, pixels, payment tools, emails and social links
   4. tags the gaps you can pitch (free theme, no reviews app, no email capture, no pixel, few products, pre-launch)
   5. saves new stores to `data/stores/YYYY-MM.json` and commits them, so the database keeps growing
+- **Filters (all free):** Platform (Shopify, WooCommerce, Wix, Squarespace, BigCommerce…), Country, Category (Beauty, Fashion, Pets, Home…) and Launched (24 hours to 90 days).
 - **Website:** loads the database automatically. You can filter, mark lead status, hide stores, export CSV, and still run manual searches or paste your own list.
 
 ## Setup (one time, about 5 minutes)
@@ -18,6 +19,7 @@ Finds newly launched Shopify stores and turns them into leads, like FisherLeads,
    index.html  style.css  script.js  README.md
    .github/workflows/collect.yml
    collector/collect.mjs  collector/config.json
+   detect.js  api/fetch.js
    data/index.json  data/checked.json  data/stores/.gitkeep
    ```
    Tip: on the GitHub website, drag the whole unzipped folder contents into "Add file → Upload files". If `.github` doesn't upload (hidden on Mac/Windows), create the file manually: Add file → Create new file → name it `.github/workflows/collect.yml` and paste the contents.
@@ -27,8 +29,16 @@ Finds newly launched Shopify stores and turns them into leads, like FisherLeads,
 
 Your site: `https://<username>.github.io/<repo>/`
 
+## Host on Vercel (recommended)
+Vercel runs the built-in fetch helper `api/fetch.js`, so "Check your own list" and "Find & check" work reliably.
+Free public proxies (used on GitHub Pages) are often blocked, so checks there can fail.
+1. vercel.com → Continue with GitHub → Add New → Project → import StoreScout
+2. Framework preset: **Other** → Deploy
+The top bar of the site shows "Fetch helper: built-in (Vercel) ✓" when it's working.
+
 ## Tuning
 Edit `collector/config.json`:
+- `platforms` – which platforms the collector keeps (remove any you don't want).
 - `keywords` – more and more varied keywords means more stores found. Niche words (e.g. `skincare`, `petsupply`) give targeted leads; `%.store`, `%.shop` catch whole domain endings.
 - `maxChecksPerRun` – domains checked per run (raise to find more, if runs finish under the time budget).
 - `lookbackDays`, `concurrency`, `timeBudgetMinutes`, `lookupRegistrationDate`.

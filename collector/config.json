@@ -5,6 +5,7 @@
     "pet", "home", "decor", "kitchen", "fitness", "health", "baby", "kids",
     "gadget", "tech", "outdoor", "gift", "co"
   ],
+  "platforms": ["Shopify", "WooCommerce", "BigCommerce", "Wix", "Squarespace", "Ecwid", "PrestaShop", "Magento", "Shopware", "OpenCart", "Webflow"],
   "lookbackDays": 2,
   "maxChecksPerRun": 1500,
   "concurrency": 12,
