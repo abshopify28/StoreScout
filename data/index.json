@@ -1,1 +1,17 @@
-{"updatedAt":null,"total":0,"months":{}}
+{
+  "updatedAt": 1796891115563,
+  "total": 1966,
+  "files": {
+    "2026-12-10": 1966
+  },
+  "since": "2026-12-01",
+  "lastRun": {
+    "found": 1966,
+    "checked": 2754,
+    "skippedOld": 482,
+    "platforms": {
+      "Shopify": 1966
+    },
+    "seconds": 1345
+  }
+}
