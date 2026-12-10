@@ -192,6 +192,7 @@ async function checkStore(domain, certSeen) {
     lead.registered = D.rdapRegistration(await fetchJSON(`https://rdap.org/domain/${registrable(domain)}`, { timeout: 15000 }));
   }
 
+  lead.launched = D.launchInfo(lead).ts;
   lead.gaps = D.findGaps(lead);
   return { status: 'ok', lead };
 }
@@ -200,6 +201,9 @@ async function checkStore(domain, certSeen) {
 
 const JUNK_PREFIX = /^(mail|webmail|cpanel|cpcalendars|cpcontacts|webdisk|whm|autodiscover|autoconfig|ftp|smtp|imap|pop|ns\d*|mx\d*|api|cdn|dev|staging|test|admin|portal|vpn|remote|owa|email|status|docs|blog|app|link|links|click|track|go|m)\./i;
 const JUNK_SUFFIX = /\.(myshopify\.com|shopify\.com|amazonaws\.com|cloudfront\.net|azurewebsites\.net|herokuapp\.com|vercel\.app|netlify\.app|github\.io|wixsite\.com|wordpress\.com|squarespace\.com)$/i;
+
+// Used by "Find & check" when the niche box is empty (all stores)
+const BROAD_KEYWORDS = ['shop', 'store', 'boutique', 'official', 'brand', 'mart', 'online', 'goods', 'collection', 'studio'];
 
 async function discover(keywords, days, max) {
   const since = Date.now() - days * DAY;
@@ -259,6 +263,7 @@ async function processDomains(items, keepAll) {
         log(`✗ Couldn't open ${domain} (${r.error})`, 'warn');
       } else if (r.lead.platform !== 'Other' || keepAll) {
         hits++;
+        if (keepAll) r.lead.manual = true;   // stores you pasted always show, whatever the niche
         leads[domain] = r.lead;
         saveLeads();
         render();
@@ -327,7 +332,7 @@ function toggleButtons(disabled) {
 
 /* ---------- Filters ---------- */
 
-function launchTs(l) { return l.registered || l.estLaunch || l.certSeen || l.firstSeen || null; }
+function launchTs(l) { return D.launchInfo(l).ts; }
 
 function fillSelect(sel, values, labelFn = (v) => v) {
   const el = $(sel);
@@ -346,6 +351,7 @@ function refreshFilterOptions() {
 }
 
 function filteredLeads() {
+  const niche = D.nicheTerms($('#niche').value);
   const q = $('#search').value.trim().toLowerCase();
   const platform = $('#fPlatform').value;
   const country = $('#fCountry').value;
@@ -358,6 +364,7 @@ function filteredLeads() {
 
   return allLeads()
     .filter((l) => {
+      if (!l.manual && !D.matchesNiche(l, niche)) return false;
       if (platform && l.platform !== platform) return false;
       if (country && l.country !== country) return false;
       if (category && l.category !== category) return false;
@@ -382,8 +389,7 @@ function filteredLeads() {
 /* ---------- Table ---------- */
 
 function rowHTML(l) {
-  const lt = launchTs(l);
-  const src = l.registered ? 'domain registered' : l.estLaunch ? 'first product' : l.certSeen ? 'SSL issued' : 'first seen';
+  const { ts: lt, src } = D.launchInfo(l);
   const launch = lt ? `${fmtDate(lt)}<div class="sub">${daysAgo(lt)} · ${src}</div>` : '<span class="sub">–</span>';
   const price = l.priceMin != null
     ? `<div class="sub">${esc(l.currency)} ${l.priceMin}${l.priceMax !== l.priceMin ? `–${l.priceMax}` : ''}</div>` : '';
@@ -473,24 +479,29 @@ async function loadDatabase() {
     return;
   }
 
-  const months = Object.keys(dbIndex.months || {}).sort().reverse();
+  // files are named by day (YYYY-MM-DD); older versions used months (YYYY-MM)
+  const files = Object.keys(Object.assign({}, dbIndex.months || {}, dbIndex.files || {})).sort().reverse();
   const pick = $('#dbMonths').value;
-  const chosen = pick === 'all' ? months : months.slice(0, Number(pick));
-  $('#dbStatus').textContent = `Loading ${chosen.length} month(s)…`;
+  const cutoff = pick === 'all' ? '' : new Date(Date.now() - Number(pick) * DAY).toISOString().slice(0, 10);
+  const chosen = files.filter((k) => !cutoff || k >= cutoff.slice(0, k.length));
+  $('#dbStatus').textContent = `Loading ${chosen.length} day file(s)…`;
 
   const next = {};
-  await Promise.all(chosen.map(async (m) => {
-    try {
-      const r = await fetch(`data/stores/${m}.json?t=${dbIndex.updatedAt}`);
-      if (!r.ok) return;
-      for (const s of await r.json()) next[s.domain] = s;
-    } catch { /* skip broken month */ }
-  }));
+  for (let i = 0; i < chosen.length; i += 20) {          // 20 files at a time
+    await Promise.all(chosen.slice(i, i + 20).map(async (k) => {
+      try {
+        const r = await fetch(`data/stores/${k}.json?t=${dbIndex.updatedAt}`);
+        if (!r.ok) return;
+        for (const s of await r.json()) if (!next[s.domain]) next[s.domain] = s;
+      } catch { /* skip broken file */ }
+    }));
+  }
   dbLeads = next;
 
+  const since = dbIndex.since ? ` since ${fmtDate(Date.parse(dbIndex.since))}` : '';
   const updated = dbIndex.updatedAt ? `updated ${new Date(dbIndex.updatedAt).toLocaleString()}` : 'waiting for the first collector run';
   const last = dbIndex.lastRun ? ` · last run found ${dbIndex.lastRun.found} new` : '';
-  $('#dbStatus').innerHTML = `<strong>Database:</strong> ${dbIndex.total || 0} stores total · ${updated}${last}`;
+  $('#dbStatus').innerHTML = `<strong>Database:</strong> ${dbIndex.total || 0} stores${since} · ${updated}${last}`;
   bar.classList.remove('off');
   render();
 }
@@ -520,8 +531,9 @@ $('#saveSettings').addEventListener('click', () => {
 });
 
 $('#discoverBtn').addEventListener('click', () => startJob(async () => {
-  const keywords = $('#keywords').value.split(',').map((s) => s.trim()).filter(Boolean);
-  if (!keywords.length) { log('Add at least one keyword.', 'warn'); return; }
+  const niche = $('#niche').value.split(',').map((s) => s.trim()).filter(Boolean);
+  const keywords = niche.length ? niche : BROAD_KEYWORDS;
+  log(niche.length ? `Niche search: ${niche.join(', ')}` : 'Niche box is empty, so searching for all kinds of new stores…');
   const days = Number($('#days').value);
   const max = Math.max(1, Number($('#maxCandidates').value) || 150);
   setIndeterminate('Searching certificate logs…');
@@ -556,7 +568,25 @@ $('#clearBtn').addEventListener('click', () => {
   render();
 });
 
+// Niche box: remembered between visits; filters the list as you type
+try { $('#niche').value = localStorage.getItem('storescout_niche') || ''; } catch { /* ignore */ }
+let nicheTimer = null;
+$('#niche').addEventListener('input', () => {
+  try { localStorage.setItem('storescout_niche', $('#niche').value); } catch { /* ignore */ }
+  clearTimeout(nicheTimer);
+  nicheTimer = setTimeout(() => { render(); updateNicheHint(); }, 250);
+});
+function updateNicheHint() {
+  const terms = D.nicheTerms($('#niche').value);
+  $('#nicheHint').textContent = terms.length
+    ? `Focusing on: ${terms.join(', ')}. Only matching stores are shown, and "Find & check" searches only this niche.`
+    : 'Empty = all new stores. Type a niche (e.g. skincare, pet, jewelry) to focus on it only.';
+}
+
 $('#resetFilters').addEventListener('click', () => {
+  $('#niche').value = '';
+  try { localStorage.setItem('storescout_niche', ''); } catch { /* ignore */ }
+  updateNicheHint();
   ['#fPlatform', '#fCountry', '#fCategory', '#fStatus'].forEach((s) => { $(s).value = ''; });
   $('#fAge').value = '0';
   $('#search').value = '';
@@ -589,6 +619,7 @@ $('#leadsBody').addEventListener('click', (e) => {
 $('#dbMonths').addEventListener('change', loadDatabase);
 
 initSettingsForm();
+updateNicheHint();
 render();
 loadDatabase();
 hasOwnApi().then((ok) => {

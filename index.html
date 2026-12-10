@@ -49,14 +49,39 @@
       <button id="saveSettings" class="btn primary" type="button">Save settings</button>
     </section>
 
+    <!-- Focus filters -->
+    <section class="card focus">
+      <div class="focus-head">
+        <h2>Focus your leads <span class="free-badge">FREE · ALL FILTERS</span></h2>
+        <button id="resetFilters" class="btn ghost small" type="button">Reset filters</button>
+      </div>
+      <label class="niche-label">NICHE KEYWORDS
+        <input id="niche" type="text" placeholder="Leave empty for ALL new stores, or type a niche: skincare, pet, jewelry">
+      </label>
+      <p id="nicheHint" class="hint small niche-hint"></p>
+      <div class="focus-grid">
+        <label>PLATFORM<select id="fPlatform"><option value="">All</option></select></label>
+        <label>COUNTRY<select id="fCountry"><option value="">All</option></select></label>
+        <label>CATEGORY<select id="fCategory"><option value="">All</option></select></label>
+        <label>LAUNCHED
+          <select id="fAge">
+            <option value="0">Any time</option>
+            <option value="1">Last 24 hours</option>
+            <option value="3">Last 3 days</option>
+            <option value="7">Last 7 days</option>
+            <option value="30">Last 30 days</option>
+            <option value="90">Last 90 days</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
     <div class="grid2">
       <!-- Discover -->
       <section class="card">
         <h2><span class="step">1</span> Discover new domains</h2>
         <p class="hint">Searches public SSL certificate logs (crt.sh) for domains that received a certificate recently, then checks each one's platform. New stores on a custom domain usually appear within hours of connecting it.</p>
-        <label>Keywords (comma separated)
-          <input id="keywords" type="text" value="shop, store, boutique">
-        </label>
+        <p class="hint small"><strong>Uses the Niche box above.</strong> Empty = searches for all kinds of new stores. With a niche = searches only that niche.</p>
         <div class="row">
           <label>Certificate issued in last
             <select id="days">
@@ -69,7 +94,7 @@
             <input id="maxCandidates" type="number" value="150" min="10" max="2000">
           </label>
         </div>
-        <p class="hint small">Tip: niche words find better leads (e.g. <code>skincare, petsupply, jewelry</code>). Use <code>%</code> for your own pattern, e.g. <code>%.store</code> for .store domains.</p>
+        <p class="hint small">Tip: use <code>%</code> for your own pattern, e.g. <code>%.store</code> for .store domains.</p>
         <button id="discoverBtn" class="btn primary" type="button">Find &amp; check new stores</button>
       </section>
 
@@ -92,29 +117,6 @@
       <div id="log" class="log"></div>
     </section>
 
-    <!-- Focus filters -->
-    <section class="card focus">
-      <div class="focus-head">
-        <h2>Focus your leads <span class="free-badge">FREE · ALL FILTERS</span></h2>
-        <button id="resetFilters" class="btn ghost small" type="button">Reset filters</button>
-      </div>
-      <div class="focus-grid">
-        <label>PLATFORM<select id="fPlatform"><option value="">All</option></select></label>
-        <label>COUNTRY<select id="fCountry"><option value="">All</option></select></label>
-        <label>CATEGORY<select id="fCategory"><option value="">All</option></select></label>
-        <label>LAUNCHED
-          <select id="fAge">
-            <option value="0">Any time</option>
-            <option value="1">Last 24 hours</option>
-            <option value="3">Last 3 days</option>
-            <option value="7">Last 7 days</option>
-            <option value="30">Last 30 days</option>
-            <option value="90">Last 90 days</option>
-          </select>
-        </label>
-      </div>
-    </section>
-
     <!-- Results -->
     <section class="card">
       <div class="results-head">
@@ -129,10 +131,10 @@
         <span id="dbStatus">Loading database…</span>
         <label>Show
           <select id="dbMonths">
-            <option value="1">This month</option>
-            <option value="2">Last 2 months</option>
-            <option value="3" selected>Last 3 months</option>
-            <option value="all">All months</option>
+            <option value="all" selected>All (since Dec 2026)</option>
+            <option value="7">Last 7 days</option>
+            <option value="30">Last 30 days</option>
+            <option value="90">Last 90 days</option>
           </select>
         </label>
       </div>

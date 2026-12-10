@@ -1,14 +1,15 @@
 {
-  "keywords": [
-    "shop", "store", "boutique", "official", "brand",
-    "beauty", "skincare", "cosmetics", "jewelry", "fashion", "apparel", "wear",
-    "pet", "home", "decor", "kitchen", "fitness", "health", "baby", "kids",
-    "gadget", "tech", "outdoor", "gift", "co"
-  ],
+  "since": "2026-12-01",
+  "keywords": [],
   "platforms": ["Shopify", "WooCommerce", "BigCommerce", "Wix", "Squarespace", "Ecwid", "PrestaShop", "Magento", "Shopware", "OpenCart", "Webflow"],
+  "newlyRegistered": true,
+  "nrdDaysAgo": [1, 2, 4, 7, 14],
+  "dnsConcurrency": 150,
+  "dnsMinutes": 10,
   "lookbackDays": 2,
-  "maxChecksPerRun": 1500,
-  "concurrency": 12,
-  "timeBudgetMinutes": 40,
+  "certLogMinutes": 10,
+  "maxChecksPerRun": 4000,
+  "concurrency": 20,
+  "timeBudgetMinutes": 45,
   "lookupRegistrationDate": true
 }

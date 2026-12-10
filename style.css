@@ -223,3 +223,7 @@ td select { width: 110px; margin: 0; padding: 5px 8px; font-size: 12px; }
   .brand small { display: none; }
   .filters #search { min-width: 100%; }
 }
+
+.niche-label { margin: 0 0 4px; letter-spacing: .06em; }
+.niche-label input { background: var(--card); padding: 12px 14px; font-size: 15px; margin-top: 6px; }
+.niche-hint { margin: 4px 0 16px; }

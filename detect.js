@@ -208,6 +208,7 @@
       socials: extractSocials(html),
       emails: extractEmails(html),
       category: classifyCategory(`${name} ${title} ${description}`, domain),
+      productWords: '',
       gaps: [],
     };
   }
@@ -226,6 +227,34 @@
     const words = ps.slice(0, 60).map((p) => `${p.product_type || ''} ${(Array.isArray(p.tags) ? p.tags.join(' ') : p.tags || '')} ${p.title || ''}`).join(' ');
     const cat = classifyCategory(`${lead.name} ${lead.title} ${lead.description} ${words}`, lead.domain);
     if (cat !== 'General') lead.category = cat;
+    // keep a short list of product words so niche searches can match on what the store sells
+    const uniq = [...new Set(words.toLowerCase().replace(/[^a-z0-9\s-]/g, ' ').split(/\s+/).filter((w) => w.length > 2))];
+    lead.productWords = uniq.slice(0, 80).join(' ');
+  }
+
+  /* Best launch date for a store: the newer of domain registration and first product
+     (an old domain with a brand-new store counts as new), else when its SSL appeared. */
+  function launchInfo(l) {
+    const reg = l.registered || 0, prod = l.estLaunch || 0;
+    if (reg || prod) return reg >= prod ? { ts: reg, src: 'domain registered' } : { ts: prod, src: 'first product' };
+    if (l.certSeen) return { ts: l.certSeen, src: 'SSL issued' };
+    if (l.firstSeen) return { ts: l.firstSeen, src: 'first seen' };
+    return { ts: null, src: '' };
+  }
+
+  /* Niche matching: does this store fit any of the keywords?
+     Matches name, domain, title, description, product words, and the category a keyword belongs to. */
+  function nicheTerms(input) {
+    return String(input || '').toLowerCase().split(',').map((s) => s.replace(/%/g, '').trim()).filter(Boolean);
+  }
+  function matchesNiche(l, terms) {
+    if (!terms.length) return true;
+    const hay = `${l.name || ''} ${l.domain || ''} ${l.title || ''} ${l.description || ''} ${l.productWords || ''} ${l.category || ''}`.toLowerCase();
+    return terms.some((t) => {
+      if (hay.includes(t) || hay.includes(t.replace(/\s+/g, ''))) return true;
+      const cats = Object.entries(CATEGORIES).filter(([c, words]) => c.toLowerCase().includes(t) || words.includes(t)).map(([c]) => c);
+      return cats.includes(l.category);
+    });
   }
 
   function rdapRegistration(json) {
@@ -243,6 +272,7 @@
     FREE_THEMES, PLATFORMS, ECOMMERCE, APP_SIGNATURES, CATEGORIES, CONTACT_PATHS,
     decode, metaContent, titleOf, extractEmails, extractSocials, detectTheme, detectPlatform, detectApps,
     classifyCategory, countryFromDomain, findGaps, analyzeHome, applyProducts, rdapRegistration,
+    launchInfo, nicheTerms, matchesNiche,
     categories: Object.keys(CATEGORIES).concat('General'),
     platforms: PLATFORMS.map((p) => p[0]).concat('Other'),
   };
