@@ -1,17 +1,17 @@
 {
-  "updatedAt": 1796891115563,
-  "total": 1966,
+  "updatedAt": 1796912003920,
+  "total": 1991,
   "files": {
-    "2026-12-10": 1966
+    "2026-12-10": 1991
   },
   "since": "2026-12-01",
   "lastRun": {
-    "found": 1966,
-    "checked": 2754,
-    "skippedOld": 482,
+    "found": 25,
+    "checked": 249,
+    "skippedOld": 3,
     "platforms": {
-      "Shopify": 1966
+      "Shopify": 25
     },
-    "seconds": 1345
+    "seconds": 1033
   }
 }
