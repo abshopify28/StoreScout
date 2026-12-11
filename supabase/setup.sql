@@ -160,3 +160,14 @@ end $$;
 -- only the server (service_role) may call it, never the website
 revoke all on function public.grant_paid_access(uuid, int, text, bigint, text, text) from public, anon, authenticated;
 grant execute on function public.grant_paid_access(uuid, int, text, bigint, text, text) to service_role;
+
+-- 7. Let the website read the tables (newer Supabase projects don't do this automatically).
+--    The security rules above still decide what each person can see.
+grant usage on schema public to anon, authenticated;
+grant select on public.profiles to authenticated;
+grant select on public.stores to authenticated;
+grant select on public.payments to authenticated;
+grant execute on function public.is_owner(), public.has_access() to anon, authenticated;
+grant execute on function public.store_stats() to authenticated;
+grant execute on function public.admin_set_access(uuid, int) to authenticated;
+grant execute on function public.admin_set_note(uuid, text) to authenticated;
