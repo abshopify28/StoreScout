@@ -231,25 +231,66 @@ async function sbKnownDomains() {
   return out;
 }
 
-const toRow = (l) => ({
-  domain: l.domain,
-  data: l,
-  platform: l.platform || null,
-  category: l.category || null,
-  country: l.country || null,
-  launched: l.launched ? new Date(l.launched).toISOString() : null,
-  first_seen: new Date(l.firstSeen || Date.now()).toISOString(),
-});
+// Make text safe for Supabase: remove half-cut emojis (lone surrogates), null bytes and
+// other control characters, and turn NaN/Infinity into null.
+const BAD_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
+const cleanStr = (s) => s.replace(BAD_CHARS, '');
+const clean = (obj) => JSON.parse(JSON.stringify(obj, (k, v) => {
+  if (typeof v === 'string') return cleanStr(v);
+  if (typeof v === 'number' && !Number.isFinite(v)) return null;
+  return v;
+}));
+const isoOrNull = (v) => { const d = new Date(v); return v && !Number.isNaN(d.getTime()) ? d.toISOString() : null; };
 
+const toRow = (l) => {
+  const c = clean(l);
+  return {
+    domain: String(c.domain).toLowerCase(),
+    data: c,
+    platform: c.platform || null,
+    category: c.category || null,
+    country: c.country || null,
+    launched: isoOrNull(c.launched),
+    first_seen: isoOrNull(c.firstSeen) || new Date().toISOString(),
+  };
+};
+
+async function sbPost(rows) {
+  const res = await fetch(`${SB_URL}/rest/v1/stores?on_conflict=domain`, {
+    method: 'POST',
+    headers: { ...sbHeaders, Prefer: 'resolution=ignore-duplicates,return=minimal' },
+    body: JSON.stringify(rows),
+  });
+  return res.ok ? null : `${res.status} ${await res.text()}`;
+}
+
+// Saves in batches. If a batch is refused, it is split in half until the bad store is
+// found; that one store is skipped (and logged) so the rest are still saved.
 async function sbSave(list) {
-  for (let i = 0; i < list.length; i += 500) {
-    const res = await fetch(`${SB_URL}/rest/v1/stores?on_conflict=domain`, {
-      method: 'POST',
-      headers: { ...sbHeaders, Prefer: 'resolution=ignore-duplicates,return=minimal' },
-      body: JSON.stringify(list.slice(i, i + 500).map(toRow)),
-    });
-    if (!res.ok) throw new Error(`Supabase save failed: ${res.status} ${await res.text()}`);
+  const seen = new Set();
+  const rows = [];
+  for (const l of list) {
+    try {
+      const r = toRow(l);
+      if (!r.domain || seen.has(r.domain)) continue; // no duplicates in one request
+      seen.add(r.domain);
+      rows.push(r);
+    } catch (e) { console.log(`Skipped ${l && l.domain}: ${e.message}`); }
   }
+  let saved = 0, skipped = 0;
+  const auth = (err) => /^(401|403|404) /.test(err);
+  async function save(batch) {
+    const err = await sbPost(batch);
+    if (!err) { saved += batch.length; return; }
+    if (auth(err)) throw new Error(`Supabase save failed: ${err}`); // wrong key, permissions or missing table
+    if (batch.length === 1) { skipped++; console.log(`Skipped ${batch[0].domain}: ${err.slice(0, 200)}`); return; }
+    const mid = Math.ceil(batch.length / 2);
+    await save(batch.slice(0, mid));
+    await save(batch.slice(mid));
+  }
+  for (let i = 0; i < rows.length; i += 200) await save(rows.slice(i, i + 200));
+  if (skipped) console.log(`Saved ${saved} stores, skipped ${skipped} that Supabase refused.`);
+  return saved;
 }
 
 /* ---------------- main ---------------- */
