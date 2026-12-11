@@ -112,7 +112,8 @@
       show('#paywallView', false);
       show('#appView', true);
       show('#trialBanner', a.kind === 'trial');
-      if (a.kind === 'trial') $('#trialText').textContent = `You're on the free trial: ${a.label.split('· ')[1]}. Upgrade to keep full access.`;
+      if (a.kind === 'trial') $('#trialText').textContent = `Free trial: ${a.label.split('· ')[1]}. You can view and export 15 new leads per day. Upgrade for every lead, every day.`;
+      window.SS.plan = a.kind;
       if (!started) { started = true; window.startApp('supabase'); }
     } else {
       show('#appView', false);

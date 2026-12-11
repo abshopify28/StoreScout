@@ -16,7 +16,7 @@ window.SS_CONFIG = {
   trialDays: 3,                       // keep the same as trial_days in setup.sql
 
   // Support contact and the message shown until Paystack is connected
-  ownerTelegram: 'https://t.me/Harbitechy_number_sip_Voip',   // Support button (Telegram)
+  ownerTelegram: 'https://t.me/Storescouts',   // Support button (Telegram)
   paymentInstructions: 'Card payments are being set up. Please check back soon, or contact support.',
   bankDetails: '',                    // e.g. 'Bank: GTBank · Account name: Your Name · Account no: 0123456789'
 
@@ -25,6 +25,9 @@ window.SS_CONFIG = {
   paystackPublicKey: '',              // pk_test_... while testing, then pk_live_...
   paystackAmount: 2500,               // price in cents: $25.00 = 2500. Must match PLAN_AMOUNT on Cloudflare
   paystackCurrency: 'USD',
+
+  // Platforms that are collected now; every other platform shows as "Coming soon"
+  livePlatforms: ['Shopify', 'WordPress', 'Magento', 'Ecwid', 'Wix'],
 
   // How many stores to load at most (keeps the page fast)
   maxStoresToLoad: 30000,

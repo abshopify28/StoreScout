@@ -41,7 +41,7 @@ Finds newly launched Shopify (and other platform) stores every day and turns the
 3. **Actions → Collect new Shopify stores → Run workflow.** The first run moves your existing stores from the public `data/stores` files into Supabase and deletes those files.
 
 ### 4. Create your owner account
-Open your site → **Create account** with the email you put in `setup.sql` → click the confirmation email → log in. You'll see **Owner · free** and an **Admin** button.
+Open your site → **Create account** with the email you put in `setup.sql` → click the confirmation email → log in. You'll see **Owner** and an **Admin** button.
 
 ### Selling access (before Paystack)
 Customers sign up → 3-day trial → upgrade screen tells them to pay by bank transfer / WhatsApp. When they pay, open **Admin**, find their email, click **+30 days** (or **+1 year**). Use the note box to record payments. **Remove** ends access.
@@ -72,3 +72,10 @@ Vercel's free (Hobby) plan is for **non-commercial** use only. For a paid app ei
 - GitHub pauses scheduled workflows after 60 days with no repo activity. If GitHub emails you, open Actions and click Enable.
 - Older versions of the public store files stay in the repo's history. If that matters, make a fresh repo after switching to members mode.
 - When contacting leads, follow anti-spam laws and Fiverr's Terms of Service.
+
+
+### Cloudflare Workers (newer dashboard)
+If Cloudflare only offers Workers: Create application → From Git repository → pick the repo. Leave the build command empty; the deploy command `npx wrangler deploy` uses `wrangler.jsonc` + `worker.js` (website files + `/api/fetch` + `/api/paystack-verify`). Files in `.assetsignore` are not published. Add the Paystack/Supabase variables under the Worker's Settings → Variables and Secrets.
+
+### Trial limits and platforms
+Run `supabase/update-trial-limits.sql` once in Supabase. Free trial = 15 new leads per day for 3 days (45 total); paid members see every lead one launch date at a time; only the owner gets "All dates". Collected platforms: Shopify, WordPress (WooCommerce stores), Magento, Ecwid, Wix. Others show "Coming soon" (`livePlatforms` in config.js and `platforms` in collector/config.json).

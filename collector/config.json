@@ -1,9 +1,21 @@
 {
   "since": "2026-12-01",
   "keywords": [],
-  "platforms": ["Shopify", "WooCommerce", "BigCommerce", "Wix", "Squarespace", "Ecwid", "PrestaShop", "Magento", "Shopware", "OpenCart", "Webflow"],
+  "platforms": [
+    "Shopify",
+    "WordPress",
+    "Magento",
+    "Ecwid",
+    "Wix"
+  ],
   "newlyRegistered": true,
-  "nrdDaysAgo": [1, 2, 4, 7, 14],
+  "nrdDaysAgo": [
+    1,
+    2,
+    4,
+    7,
+    14
+  ],
   "dnsConcurrency": 150,
   "dnsMinutes": 10,
   "lookbackDays": 2,

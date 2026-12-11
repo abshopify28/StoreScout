@@ -182,6 +182,8 @@ async function check(domain, certSeen) {
   if (!home.text) return 'unreachable';
 
   const l = D.analyzeHome(domain, home.text, meta);
+  if (l.platform === 'WooCommerce') { l.platform = 'WordPress'; l.woocommerce = true; }  // a WordPress store
+  else if (l.platform === 'WordPress') return null;                                      // plain WordPress site, not a store
   if (!KEEP.has(l.platform)) return null;
   Object.assign(l, { certSeen: certSeen || null, firstSeen: Date.now(), checkedAt: Date.now() });
 

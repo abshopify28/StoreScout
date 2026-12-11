@@ -37,6 +37,7 @@ const hidden = new Set(loadJSON(HIDDEN_KEY, []));
 let busy = false;
 let stopRequested = false;
 let jobCtrl = null;          // aborting this cancels every request of the running job
+let dayCounts = null;        // members (not owner): launch-day -> number of stores, from the server
 let appMode = 'open';        // 'open' = public data files, 'supabase' = members-only database
 
 const saveLeads = () => saveJSON(LEADS_KEY, leads);
@@ -361,6 +362,15 @@ function refreshFilterOptions() {
   const count = (key) => all.reduce((m, l) => { if (l[key]) m[l[key]] = (m[l[key]] || 0) + 1; return m; }, {});
   const pc = count('platform'), cc = count('country'), kc = count('category');
   fillSelect('#fPlatform', D.platforms, (p) => `${p}${pc[p] ? ` (${pc[p]})` : ''}`);
+  const live = (window.SS_CONFIG || {}).livePlatforms;
+  if (live) {
+    const order = [...live, ...D.platforms.filter((p) => !live.includes(p) && p !== 'Other')];
+    const cur = $('#fPlatform').value;
+    $('#fPlatform').innerHTML = '<option value="">All</option>' + order.map((p) => live.includes(p)
+      ? `<option value="${esc(p)}">${esc(p)}${pc[p] ? ` (${pc[p]})` : ''}</option>`
+      : `<option value="${esc(p)}" disabled>${esc(p)} — Coming soon</option>`).join('');
+    $('#fPlatform').value = cur;
+  }
   fillSelect('#fCountry', Object.keys(cc).sort((a, b) => countryName(a).localeCompare(countryName(b))), (c) => `${countryName(c)} (${cc[c]})`);
   fillSelect('#fCategory', D.categories, (c) => `${c}${kc[c] ? ` (${kc[c]})` : ''}`);
 }
@@ -378,8 +388,9 @@ function firstDay() {
 }
 
 function renderDays(baseRows) {
-  const counts = {};
-  for (const l of baseRows) {
+  let counts = {};
+  if (dayCounts) counts = dayCounts;
+  else for (const l of baseRows) {
     const t = launchTs(l);
     if (t) { const k = localDay(t); counts[k] = (counts[k] || 0) + 1; }
   }
@@ -390,7 +401,7 @@ function renderDays(baseRows) {
     `<button type="button" class="day${k === selectedDay ? ' on' : ''}${n ? '' : ' zero'}${cls}" data-day="${k}">
       <span class="d-top">${top}</span><span class="d-mid">${bottom}</span><span class="d-n">${n} store${n === 1 ? '' : 's'}</span></button>`;
   const allCount = baseRows.length;
-  $('#dayStrip').innerHTML = chip('', 'All', 'dates', allCount, ' all') + days.map((k) => {
+  $('#dayStrip').innerHTML = (dayCounts ? '' : chip('', 'All', 'dates', allCount, ' all')) + days.map((k) => {
     const d = new Date(`${k}T00:00:00`);
     const top = d.toLocaleDateString(undefined, { weekday: 'short' });
     const mid = d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
@@ -402,12 +413,14 @@ function renderDays(baseRows) {
   picker.value = selectedDay;
   $('#dayLabel').textContent = selectedDay
     ? `Showing stores launched on ${new Date(`${selectedDay}T00:00:00`).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}`
-    : 'Click a date to see the stores launched that day.';
+    : (dayCounts ? 'Click a date to see the stores launched that day.' : 'Click a date to see the stores launched that day, or choose All dates.');
 }
 
-function selectDay(k) {
+async function selectDay(k) {
+  if (dayCounts && !k) k = localDay(Date.now());
   selectedDay = k || '';
   if (selectedDay) $('#fAge').value = '0';
+  if (dayCounts) await loadDay(selectedDay);
   render();
   if (selectedDay) {
     const on = $('#dayStrip .day.on');
@@ -441,7 +454,7 @@ function filteredLeads(ignoreDay = false) {
         const t = launchTs(l);
         if (!t || t < Date.now() - age * DAY) return false;
       }
-      if (selectedDay && !ignoreDay) {
+      if (selectedDay && !ignoreDay && !dayCounts) {
         const t = launchTs(l);
         if (!t || localDay(t) !== selectedDay) return false;
       }
@@ -545,8 +558,48 @@ function exportCSV() {
 /* ---------- Shared database (filled by GitHub Actions) ---------- */
 
 /* Members-only database (Supabase): only readable with an active trial, paid plan or owner account */
+async function loadDay(day) {
+  const sb = window.SS.sb;
+  $('#dbStatus').textContent = 'Loading leads…';
+  const { data, error } = await sb.rpc('stores_for_day', { p_day: day, tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' });
+  if (error) {
+    dbLeads = {};
+    $('#dbStatus').textContent = /ended|Upgrade/i.test(error.message) ? 'Your free trial has ended. Upgrade to see leads.' : `Could not load leads: ${error.message}`;
+    return;
+  }
+  const next = {};
+  for (const r of data || []) if (r.data && r.data.domain) next[r.data.domain] = r.data;
+  dbLeads = next;
+  await showTrialStatus(Object.keys(next).length, day);
+}
+
+async function showTrialStatus(n, day) {
+  const sb = window.SS.sb;
+  const { data: t } = await sb.rpc('trial_status');
+  const pretty = new Date(`${day}T00:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  if (t && t.plan === 'trial') {
+    const left = Math.max(0, Math.min(t.daily - t.used_today, t.daily * t.days - t.used_total));
+    $('#dbStatus').innerHTML = `<strong>Free trial:</strong> ${t.used_today} of ${t.daily} new leads used today · ${t.used_total} of ${t.daily * t.days} in total · ${left} left today. Showing ${n} for ${pretty}. Upgrade for every lead.`;
+  } else {
+    $('#dbStatus').innerHTML = `<strong>${n}</strong> store${n === 1 ? '' : 's'} launched on ${pretty}`;
+  }
+}
+
 async function loadFromSupabase() {
   const sb = window.SS.sb;
+  if (window.SS.plan !== 'owner') {            // trial and paid members: one day at a time
+    const bar = $('#dbBar');
+    const C0 = window.SS_CONFIG || {};
+    dbIndex = { since: C0.since || '2026-12-01' };
+    $('#ageWrap').classList.add('hidden');
+    $('#monthsWrap').classList.add('hidden');
+    const { data, error } = await sb.rpc('store_day_counts', { tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' });
+    if (error) { $('#dbStatus').textContent = /Upgrade/i.test(error.message) ? 'Upgrade to see leads.' : `Could not load: ${error.message}`; bar.classList.add('off'); return; }
+    dayCounts = {};
+    for (const r of data || []) dayCounts[r.day] = Number(r.n);
+    bar.classList.remove('off');
+    return selectDay(localDay(Date.now()));
+  }
   const C = window.SS_CONFIG || {};
   const bar = $('#dbBar');
   const pick = $('#dbMonths').value;
@@ -703,6 +756,7 @@ $('#resetFilters').addEventListener('click', () => {
   ['#fPlatform', '#fCountry', '#fCategory', '#fStatus'].forEach((s) => { $(s).value = ''; });
   $('#fAge').value = '0';
   selectedDay = '';
+  if (dayCounts) { selectDay(''); }
   $('#search').value = '';
   $('#fMaxProducts').value = '';
   $('#fEmail').checked = false;

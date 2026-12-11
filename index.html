@@ -34,7 +34,7 @@
     <div class="auth-card">
       <img src="logo.png" alt="" width="72" height="72" class="auth-logo">
       <h1>StoreScout</h1>
-      <p class="auth-sub">Find newly launched Shopify stores every day, with contacts, WhatsApp and the gaps you can pitch. <strong>Free trial, no card needed.</strong></p>
+      <p class="auth-sub">Find newly launched online stores every day, with contacts, WhatsApp and the gaps you can pitch. <strong>Free trial, no card needed.</strong></p>
       <div id="authTabs" class="auth-tabs">
         <button id="tabLogin" type="button" class="on">Log in</button>
         <button id="tabSignup" type="button">Create account</button>
@@ -60,7 +60,7 @@
       <p id="payLead" class="hint"></p>
       <div id="payPrice" class="pay-price"></div>
       <ul class="pay-list">
-        <li>Every new Shopify store, every day, since December 2026</li>
+        <li>Every new store (Shopify, WordPress, Magento, Ecwid, Wix), every day, since December 2026</li>
         <li>Pick any launch date, niche, country, category or platform</li>
         <li>Emails, WhatsApp, phone and social links for each store</li>
         <li>Gaps to pitch: free theme, no reviews, no pixel and more</li>
@@ -150,7 +150,7 @@
         <label>PLATFORM<select id="fPlatform"><option value="">All</option></select></label>
         <label>COUNTRY<select id="fCountry"><option value="">All</option></select></label>
         <label>CATEGORY<select id="fCategory"><option value="">All</option></select></label>
-        <label>LAUNCHED
+        <label id="ageWrap">LAUNCHED
           <select id="fAge">
             <option value="0">Any time</option>
             <option value="1">Last 24 hours</option>
@@ -216,7 +216,7 @@
 
       <div id="dbBar" class="dbbar">
         <span id="dbStatus">Loading database…</span>
-        <label>Show
+        <label id="monthsWrap">Show
           <select id="dbMonths">
             <option value="all" selected>All (since Dec 2026)</option>
             <option value="7">Last 7 days</option>
