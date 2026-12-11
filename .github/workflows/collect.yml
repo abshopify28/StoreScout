@@ -25,16 +25,19 @@ jobs:
 
       - name: Run collector
         run: node collector/collect.mjs
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
 
-      - name: Save new stores to the repo
+      - name: Save changes to the repo
         run: |
           git config user.name "storescout-bot"
           git config user.email "storescout-bot@users.noreply.github.com"
-          git add data
+          git add -A data
           if git diff --cached --quiet; then
             echo "No changes"
           else
-            git commit -m "Add new Shopify stores ($(date -u +'%Y-%m-%d %H:%M') UTC)"
+            git commit -m "Collector run ($(date -u +'%Y-%m-%d %H:%M') UTC)"
             git pull --rebase
             git push
           fi
