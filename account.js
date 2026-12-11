@@ -1,0 +1,323 @@
+'use strict';
+
+/* =========================================================
+   StoreScout accounts: sign up / log in, free trial, paid access,
+   owner access and the owner's Admin panel. Uses Supabase.
+   If config.js has no Supabase details, the app runs open (no accounts).
+   ========================================================= */
+(function () {
+  const C = window.SS_CONFIG || {};
+  const $ = (s) => document.querySelector(s);
+  const show = (sel, on) => $(sel).classList.toggle('hidden', !on);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmt = (d) => (d ? new Date(d).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '–');
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const DAYMS = 86400000;
+
+  /* ---------- Open mode (no accounts configured) ---------- */
+  if (!C.supabaseUrl || !C.supabaseAnonKey || !window.supabase) {
+    if (C.supabaseUrl && !window.supabase) console.warn('Supabase library failed to load; running without accounts.');
+    show('#appView', true);
+    window.startApp('open');
+    return;
+  }
+
+  const sb = window.supabase.createClient(C.supabaseUrl, C.supabaseAnonKey);
+  window.SS = { sb };
+  let started = false;
+  let profile = null;
+  let userEmail = '';
+
+  /* ---------- Access rules (the database enforces the same rules) ---------- */
+  function accessOf(p) {
+    if (!p) return { ok: false, kind: 'none', label: 'Account not set up' };
+    const now = Date.now();
+    if (p.is_owner) return { ok: true, kind: 'owner', label: 'Owner · free' };
+    if (p.paid_until && Date.parse(p.paid_until) > now) return { ok: true, kind: 'pro', label: `Pro · until ${fmt(p.paid_until)}` };
+    if (p.trial_ends && Date.parse(p.trial_ends) > now) {
+      const left = Math.ceil((Date.parse(p.trial_ends) - now) / DAYMS);
+      return { ok: true, kind: 'trial', label: `Free trial · ${left} day${left === 1 ? '' : 's'} left` };
+    }
+    return { ok: false, kind: 'expired', label: 'Trial ended' };
+  }
+
+  async function loadProfile(userId) {
+    for (let i = 0; i < 4; i++) {                 // the profile is created a moment after sign-up
+      const { data } = await sb.from('profiles').select('*').eq('id', userId).maybeSingle();
+      if (data) return data;
+      await sleep(700);
+    }
+    return null;
+  }
+
+  /* ---------- Screens ---------- */
+  function setAuthMode(mode) {
+    const m = { login: ['Log in', 'Log in'], signup: ['Create your account', `Start free trial`], reset: ['Reset your password', 'Send reset link'], newpass: ['Choose a new password', 'Save new password'] }[mode];
+    $('#authForm').dataset.mode = mode;
+    $('#authTitle').textContent = m[0];
+    $('#authSubmit').textContent = m[1];
+    show('#authPassWrap', mode !== 'reset');
+    show('#authEmailWrap', mode !== 'newpass');
+    show('#authTabs', mode === 'login' || mode === 'signup');
+    show('#forgotLink', mode === 'login');
+    show('#backToLogin', mode === 'reset' || mode === 'newpass');
+    $('#tabLogin').classList.toggle('on', mode === 'login');
+    $('#tabSignup').classList.toggle('on', mode === 'signup');
+    $('#authPass').autocomplete = mode === 'login' ? 'current-password' : 'new-password';
+    authMsg('');
+  }
+
+  function authMsg(text, kind = '') {
+    const el = $('#authMsg');
+    el.textContent = text;
+    el.className = `auth-msg ${kind}`;
+  }
+
+  function showAuth(mode = 'login') {
+    show('#appView', false);
+    show('#paywallView', false);
+    show('#adminView', false);
+    show('#accountBox', false);
+    show('#authView', true);
+    setAuthMode(mode);
+  }
+
+  async function onSession(session) {
+    if (!session) { showAuth(); return; }
+    userEmail = session.user.email;
+    profile = await loadProfile(session.user.id);
+    const a = accessOf(profile);
+
+    $('#accEmail').textContent = userEmail;
+    $('#accPlan').textContent = a.label;
+    $('#accPlan').className = `plan ${a.kind}`;
+    show('#accountBox', true);
+    show('#authView', false);
+    show('#adminBtn', a.kind === 'owner');
+    show('#upgradeBtn', a.kind === 'trial' || a.kind === 'expired');
+
+    if (a.ok) {
+      show('#paywallView', false);
+      show('#appView', true);
+      show('#trialBanner', a.kind === 'trial');
+      if (a.kind === 'trial') $('#trialText').textContent = `You're on the free trial: ${a.label.split('· ')[1]}. Upgrade to keep full access.`;
+      if (!started) { started = true; window.startApp('supabase'); }
+    } else {
+      show('#appView', false);
+      openPaywall(true);
+      if (a.kind === 'none') {
+        $('#payTitle').textContent = 'Account setup not finished';
+        $('#payLead').textContent = 'Your account was created, but the database setup (supabase/setup.sql) has not been run yet. Please contact the owner.';
+      }
+    }
+  }
+
+  /* ---------- Upgrade / paywall ---------- */
+  function openPaywall(blocking) {
+    const a = accessOf(profile);
+    $('#paywallView').classList.toggle('blocking', blocking);
+    show('#payClose', !blocking);
+    $('#payTitle').textContent = a.kind === 'expired' ? 'Your free trial has ended' : 'Upgrade to full access';
+    $('#payLead').textContent = a.kind === 'expired'
+      ? 'Upgrade to keep finding newly launched stores every day.'
+      : 'Keep full access after your free trial ends.';
+    $('#payPrice').innerHTML = `${esc(C.price || '$19')}<span>/ ${esc(C.pricePeriod || 'month')}</span>`;
+    $('#payInstructions').textContent = C.paymentInstructions || '';
+    $('#payBank').textContent = C.bankDetails || '';
+    show('#payBank', Boolean(C.bankDetails));
+    const wa = String(C.ownerWhatsApp || '').replace(/\D/g, '');
+    const msg = `Hi, I want to activate ${C.appName || 'StoreScout'} (${C.price}/${C.pricePeriod}). My account email: ${userEmail}`;
+    $('#payWhatsApp').href = wa ? `https://wa.me/${wa}?text=${encodeURIComponent(msg)}` : '#';
+    const card = Boolean(C.paystackPublicKey);
+    // card only: when Paystack is set up, hide the manual (bank / WhatsApp) way to pay
+    show('#payCard', card);
+    show('#payWhatsApp', !card && Boolean(wa));
+    show('#payInstructions', !card);
+    show('#payBank', !card && Boolean(C.bankDetails));
+    $('#payCard').textContent = `💳 Pay ${C.price || ''} with card`;
+    $('#payRefresh').textContent = card ? 'Already paid? Check my account' : "I've paid, check my account";
+    payMsg('');
+    show('#paywallView', true);
+  }
+
+  /* ---------- Card payment (Paystack, card only) ---------- */
+  const PENDING_KEY = 'storescout_pending_payment';
+  function payMsg(text, kind = '') { const el = $('#payMsg'); el.textContent = text; el.className = `auth-msg ${kind}`; }
+
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      if (document.querySelector(`script[src="${src}"]`)) return resolve();
+      const s = document.createElement('script');
+      s.src = src; s.onload = resolve; s.onerror = () => reject(new Error('Could not load the payment window. Check your internet and try again.'));
+      document.head.appendChild(s);
+    });
+  }
+
+  async function verifyPayment(reference) {
+    payMsg('Confirming your payment…');
+    const { data } = await sb.auth.getSession();
+    if (!data.session) { payMsg('Please log in again.', 'err'); return false; }
+    let j;
+    try {
+      const r = await fetch('api/paystack-verify', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', Authorization: `Bearer ${data.session.access_token}` },
+        body: JSON.stringify({ reference }),
+      });
+      j = await r.json();
+    } catch { j = { ok: false, error: 'Could not reach the server. Click "Check my account" in a minute.' }; }
+    if (j.ok) {
+      try { localStorage.removeItem(PENDING_KEY); } catch { /* ignore */ }
+      payMsg(`Payment confirmed! Full access until ${fmt(j.paid_until)}.`, 'ok');
+      await onSession(data.session);
+      setTimeout(() => show('#paywallView', false), 1500);
+      return true;
+    }
+    if (/already used/i.test(j.error || '')) { try { localStorage.removeItem(PENDING_KEY); } catch { /* ignore */ } }
+    payMsg(j.error || 'Payment could not be confirmed.', 'err');
+    return false;
+  }
+
+  $('#payCard').addEventListener('click', async () => {
+    try {
+      await loadScript('https://js.paystack.co/v1/inline.js');
+      const reference = `SS-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      try { localStorage.setItem(PENDING_KEY, reference); } catch { /* ignore */ }
+      const handler = window.PaystackPop.setup({
+        key: C.paystackPublicKey,
+        email: userEmail,
+        amount: Number(C.paystackAmount),
+        currency: C.paystackCurrency || 'NGN',
+        channels: ['card'],                       // card only
+        ref: reference,
+        metadata: { user_id: profile && profile.id },
+        callback: function (resp) { verifyPayment(resp.reference || reference); },
+        onClose: function () { payMsg('Payment window closed.'); },
+      });
+      handler.openIframe();
+    } catch (e) {
+      payMsg(e.message || String(e), 'err');
+    }
+  });
+
+  /* ---------- Admin panel (owner only) ---------- */
+  let adminRows = [];
+  async function openAdmin() {
+    show('#adminView', true);
+    $('#adminBody').innerHTML = '<tr><td colspan="6" class="sub">Loading…</td></tr>';
+    const { data, error } = await sb.from('profiles').select('*').order('created_at', { ascending: false });
+    if (error) { $('#adminBody').innerHTML = `<tr><td colspan="6">Error: ${esc(error.message)}</td></tr>`; return; }
+    adminRows = data || [];
+    renderAdmin();
+  }
+
+  function renderAdmin() {
+    const q = $('#adminSearch').value.trim().toLowerCase();
+    const rows = adminRows.filter((p) => !q || (p.email || '').toLowerCase().includes(q) || (p.note || '').toLowerCase().includes(q));
+    const counts = { trial: 0, pro: 0, expired: 0 };
+    adminRows.forEach((p) => { const k = accessOf(p).kind; if (k in counts) counts[k]++; });
+    $('#adminStats').textContent = `${adminRows.length} accounts · ${counts.pro} paying · ${counts.trial} on trial · ${counts.expired} trial ended`;
+    $('#adminBody').innerHTML = rows.map((p) => {
+      const a = accessOf(p);
+      const actions = p.is_owner ? '<span class="sub">owner</span>' : `
+        <button class="btn small" data-act="30" data-id="${p.id}">+30 days</button>
+        <button class="btn small" data-act="365" data-id="${p.id}">+1 year</button>
+        <button class="btn small danger" data-act="0" data-id="${p.id}">Remove</button>`;
+      return `<tr>
+        <td><strong>${esc(p.email)}</strong><div class="sub">joined ${fmt(p.created_at)}</div></td>
+        <td><span class="plan ${a.kind}">${esc(a.label)}</span></td>
+        <td>${fmt(p.trial_ends)}</td>
+        <td>${fmt(p.paid_until)}</td>
+        <td><input class="note" data-id="${p.id}" value="${esc(p.note || '')}" placeholder="e.g. paid ₦15k 10 Dec"></td>
+        <td class="admin-actions">${actions}</td>
+      </tr>`;
+    }).join('') || '<tr><td colspan="6" class="sub">No accounts found.</td></tr>';
+  }
+
+  $('#adminBody').addEventListener('click', async (e) => {
+    const b = e.target.closest('button[data-act]');
+    if (!b) return;
+    const days = Number(b.dataset.act);
+    const row = adminRows.find((p) => p.id === b.dataset.id);
+    if (days === 0 && !confirm(`Remove access for ${row ? row.email : 'this account'}?`)) return;
+    b.disabled = true;
+    const { error } = await sb.rpc('admin_set_access', { target: b.dataset.id, add_days: days });
+    if (error) alert(error.message);
+    await openAdmin();
+  });
+
+  $('#adminBody').addEventListener('change', async (e) => {
+    if (!e.target.classList.contains('note')) return;
+    const { error } = await sb.rpc('admin_set_note', { target: e.target.dataset.id, new_note: e.target.value });
+    if (error) alert(error.message);
+  });
+
+  $('#adminSearch').addEventListener('input', renderAdmin);
+  $('#adminClose').addEventListener('click', () => show('#adminView', false));
+  $('#adminBtn').addEventListener('click', openAdmin);
+
+  /* ---------- Auth form ---------- */
+  $('#tabLogin').addEventListener('click', () => setAuthMode('login'));
+  $('#tabSignup').addEventListener('click', () => setAuthMode('signup'));
+  $('#forgotLink').addEventListener('click', (e) => { e.preventDefault(); setAuthMode('reset'); });
+  $('#backToLogin').addEventListener('click', (e) => { e.preventDefault(); setAuthMode('login'); });
+
+  $('#authForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const mode = $('#authForm').dataset.mode;
+    const email = $('#authEmail').value.trim();
+    const password = $('#authPass').value;
+    const redirectTo = location.origin + location.pathname;
+    $('#authSubmit').disabled = true;
+    authMsg('Please wait…');
+    try {
+      if (mode === 'login') {
+        const { error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+      } else if (mode === 'signup') {
+        if (password.length < 6) throw new Error('Password must be at least 6 characters.');
+        const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: redirectTo } });
+        if (error) throw error;
+        if (!data.session) authMsg('Almost done! Check your email and click the confirmation link, then log in here.', 'ok');
+      } else if (mode === 'reset') {
+        const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo });
+        if (error) throw error;
+        authMsg('If that email has an account, a reset link is on its way.', 'ok');
+      } else if (mode === 'newpass') {
+        if (password.length < 6) throw new Error('Password must be at least 6 characters.');
+        const { error } = await sb.auth.updateUser({ password });
+        if (error) throw error;
+        authMsg('Password saved.', 'ok');
+        const { data } = await sb.auth.getSession();
+        await onSession(data.session);
+      }
+    } catch (err) {
+      authMsg(err.message || String(err), 'err');
+    } finally {
+      $('#authSubmit').disabled = false;
+    }
+  });
+
+  /* ---------- Top bar buttons ---------- */
+  $('#logoutBtn').addEventListener('click', async () => { await sb.auth.signOut(); location.reload(); });
+  $('#upgradeBtn').addEventListener('click', () => openPaywall(false));
+  $('#trialUpgrade').addEventListener('click', () => openPaywall(false));
+  $('#payClose').addEventListener('click', () => show('#paywallView', false));
+  $('#payRefresh').addEventListener('click', async () => {
+    let pending = null;
+    try { pending = localStorage.getItem(PENDING_KEY); } catch { /* ignore */ }
+    if (C.paystackPublicKey && pending && await verifyPayment(pending)) return;
+    const { data } = await sb.auth.getSession();
+    await onSession(data.session);
+    if (!accessOf(profile).ok || accessOf(profile).kind === 'trial') alert('Your account is not activated yet. It will update as soon as your payment is confirmed.');
+  });
+
+  /* ---------- Start ---------- */
+  let recovering = false;
+  sb.auth.onAuthStateChange((event, session) => {
+    if (event === 'PASSWORD_RECOVERY') { recovering = true; showAuth('newpass'); return; }
+    if (recovering) return;
+    if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') setTimeout(() => onSession(session), 0);
+  });
+  sb.auth.getSession().then(({ data }) => { if (!recovering) onSession(data.session); });
+})();

@@ -121,6 +121,43 @@
     return out;
   }
 
+  /* WhatsApp number from wa.me / api.whatsapp.com links (international format, digits only) */
+  function extractWhatsApp(html) {
+    const m = String(html || '').match(/(?:wa\.me\/|api\.whatsapp\.com\/send\/?\?(?:[^"'\s<]*&)?phone=|whatsapp:\/\/send\?phone=)\+?(\d{7,15})/i);
+    return m ? m[1] : '';
+  }
+
+  /* Phone numbers from tel: links and structured data */
+  function extractPhones(html) {
+    const out = new Set();
+    const add = (raw) => {
+      const t = decode(raw).trim();
+      const digits = t.replace(/\D/g, '');
+      if (digits.length >= 7 && digits.length <= 15) out.add((t.startsWith('+') ? '+' : '') + digits);
+    };
+    const h = String(html || '');
+    for (const m of h.matchAll(/href=["']tel:([^"']+)["']/gi)) add(m[1]);
+    for (const m of h.matchAll(/"telephone"\s*:\s*"([^"]+)"/gi)) add(m[1]);
+    return [...out].slice(0, 3);
+  }
+
+  /* Fill WhatsApp + phones on a lead from a page, without overwriting what we already have */
+  function applyContacts(lead, html) {
+    if (!lead.whatsapp) lead.whatsapp = extractWhatsApp(html);
+    const phones = new Set([...(lead.phones || []), ...extractPhones(html)]);
+    lead.phones = [...phones].slice(0, 3);
+    if (!lead.emails || !lead.emails.length) lead.emails = extractEmails(html);
+    if (!lead.socials || !Object.keys(lead.socials).length) lead.socials = extractSocials(html);
+  }
+
+  /* Best WhatsApp link for a lead: a real WhatsApp link, else an international phone number */
+  function whatsappLink(lead) {
+    if (lead.whatsapp) return { number: lead.whatsapp, url: `https://wa.me/${lead.whatsapp}`, confirmed: true };
+    const intl = (lead.phones || []).find((p) => p.startsWith('+'));
+    if (intl) return { number: intl.slice(1), url: `https://wa.me/${intl.slice(1)}`, confirmed: false };
+    return null;
+  }
+
   function detectTheme(html) {
     const b = html.match(/Shopify\.theme\s*=\s*(\{[\s\S]*?\});/);
     if (!b) return '';
@@ -207,6 +244,8 @@
       apps: detectApps(html),
       socials: extractSocials(html),
       emails: extractEmails(html),
+      whatsapp: extractWhatsApp(html),
+      phones: extractPhones(html),
       category: classifyCategory(`${name} ${title} ${description}`, domain),
       productWords: '',
       gaps: [],
@@ -272,7 +311,7 @@
     FREE_THEMES, PLATFORMS, ECOMMERCE, APP_SIGNATURES, CATEGORIES, CONTACT_PATHS,
     decode, metaContent, titleOf, extractEmails, extractSocials, detectTheme, detectPlatform, detectApps,
     classifyCategory, countryFromDomain, findGaps, analyzeHome, applyProducts, rdapRegistration,
-    launchInfo, nicheTerms, matchesNiche,
+    launchInfo, nicheTerms, matchesNiche, extractWhatsApp, extractPhones, applyContacts, whatsappLink,
     categories: Object.keys(CATEGORIES).concat('General'),
     platforms: PLATFORMS.map((p) => p[0]).concat('Other'),
   };

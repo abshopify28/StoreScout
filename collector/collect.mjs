@@ -188,14 +188,11 @@ async function check(domain, certSeen) {
   if (l.platform === 'Shopify' && !l.password) {
     D.applyProducts(l, await get(`${base}/products.json?limit=250`, { json: true }));
   }
-  if (!l.emails.length) {
+  if (!l.emails.length || !l.whatsapp) {
     for (const p of D.CONTACT_PATHS[l.platform] || D.CONTACT_PATHS.default) {
       const r = await get(base + p);
-      if (r.ok && r.text) {
-        l.emails = D.extractEmails(r.text);
-        if (!Object.keys(l.socials).length) l.socials = D.extractSocials(r.text);
-      }
-      if (l.emails.length) break;
+      if (r.ok && r.text) D.applyContacts(l, r.text);
+      if (l.emails.length && l.whatsapp) break;
     }
   }
   if (config.lookupRegistrationDate) {
@@ -209,6 +206,51 @@ async function check(domain, certSeen) {
   return l;
 }
 
+/* ---------------- Supabase (protected database) ----------------
+   When the SUPABASE_URL and SUPABASE_SERVICE_KEY secrets are set, stores are saved
+   to Supabase, where only signed-in members can read them. Otherwise they are saved
+   as public JSON files in data/stores (the original free mode). */
+
+const SB_URL = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
+const SB_KEY = process.env.SUPABASE_SERVICE_KEY || '';
+const useSupabase = Boolean(SB_URL && SB_KEY);
+const sbHeaders = { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json' };
+
+async function sbKnownDomains() {
+  const out = new Set();
+  for (let from = 0; ; from += 1000) {
+    const res = await fetch(`${SB_URL}/rest/v1/stores?select=domain&order=domain`, {
+      headers: { ...sbHeaders, Range: `${from}-${from + 999}`, 'Range-Unit': 'items' },
+    });
+    if (!res.ok) throw new Error(`Supabase read failed: ${res.status} ${await res.text()}`);
+    const rows = await res.json();
+    rows.forEach((r) => out.add(r.domain));
+    if (rows.length < 1000) break;
+  }
+  return out;
+}
+
+const toRow = (l) => ({
+  domain: l.domain,
+  data: l,
+  platform: l.platform || null,
+  category: l.category || null,
+  country: l.country || null,
+  launched: l.launched ? new Date(l.launched).toISOString() : null,
+  first_seen: new Date(l.firstSeen || Date.now()).toISOString(),
+});
+
+async function sbSave(list) {
+  for (let i = 0; i < list.length; i += 500) {
+    const res = await fetch(`${SB_URL}/rest/v1/stores?on_conflict=domain`, {
+      method: 'POST',
+      headers: { ...sbHeaders, Prefer: 'resolution=ignore-duplicates,return=minimal' },
+      body: JSON.stringify(list.slice(i, i + 500).map(toRow)),
+    });
+    if (!res.ok) throw new Error(`Supabase save failed: ${res.status} ${await res.text()}`);
+  }
+}
+
 /* ---------------- main ---------------- */
 
 await fs.mkdir(STORES_DIR, { recursive: true });
@@ -218,13 +260,31 @@ index.files = Object.assign({}, index.months || {}, index.files || {}); // older
 delete index.months;
 const checked = new Set(await readJSON(CHECKED_FILE, []));
 const known = new Set(checked);
-for (const key of Object.keys(index.files)) {
-  for (const s of await readJSON(path.join(STORES_DIR, `${key}.json`), [])) known.add(s.domain);
+
+if (useSupabase) {
+  // one-time move: upload stores saved as public files, then delete the files
+  const oldFiles = (await fs.readdir(STORES_DIR)).filter((f) => f.endsWith('.json'));
+  if (oldFiles.length) {
+    const old = [];
+    for (const f of oldFiles) old.push(...(await readJSON(path.join(STORES_DIR, f), [])));
+    console.log(`Moving ${old.length} stores from public files into Supabase…`);
+    await sbSave(old.filter((l) => l && l.domain).map((l) => ({ ...l, launched: l.launched || D.launchInfo(l).ts })));
+    for (const f of oldFiles) await fs.unlink(path.join(STORES_DIR, f));
+    index.files = {};
+  }
+  const sbDomains = await sbKnownDomains();
+  sbDomains.forEach((d) => known.add(d));
+  index.dbCount = sbDomains.size;
+  console.log(`Supabase database: ${sbDomains.size} stores · since ${dayKey(SINCE)}`);
+} else {
+  for (const key of Object.keys(index.files)) {
+    for (const s of await readJSON(path.join(STORES_DIR, `${key}.json`), [])) known.add(s.domain);
+  }
+  console.log(`File database: ${Object.values(index.files).reduce((a, b) => a + b, 0)} stores · since ${dayKey(SINCE)}`);
 }
-console.log(`Database: ${Object.values(index.files).reduce((a, b) => a + b, 0)} stores · since ${dayKey(SINCE)} · ${checked.size} other domains remembered`);
+console.log(`${checked.size} other domains remembered`);
 
 const queue = new Map(); // domain -> certSeen (null for NRD)
-
 // 1) newly registered domains -> DNS screen
 if (config.newlyRegistered !== false) {
   const days = config.nrdDaysAgo || [1, 2, 4, 7, 14];
@@ -268,20 +328,25 @@ await pool(candidates, config.concurrency || 20, async ({ domain, certSeen }) =>
   if (++done % 200 === 0) console.log(`  …${done}/${candidates.length}`);
 });
 
-// save: one file per day
-const byDay = {};
-for (const l of hits) (byDay[dayKey(l.firstSeen)] ||= []).push(l);
-for (const [key, list] of Object.entries(byDay)) {
-  const file = path.join(STORES_DIR, `${key}.json`);
-  const merged = [...list, ...(await readJSON(file, []))];
-  await fs.writeFile(file, JSON.stringify(merged));
-  index.files[key] = merged.length;
+// save
+if (useSupabase) {
+  await sbSave(hits);
+} else {
+  const byDay = {};
+  for (const l of hits) (byDay[dayKey(l.firstSeen)] ||= []).push(l);
+  for (const [key, list] of Object.entries(byDay)) {
+    const file = path.join(STORES_DIR, `${key}.json`);
+    const merged = [...list, ...(await readJSON(file, []))];
+    await fs.writeFile(file, JSON.stringify(merged));
+    index.files[key] = merged.length;
+  }
 }
 
 const platformCount = {};
 for (const l of hits) platformCount[l.platform] = (platformCount[l.platform] || 0) + 1;
 index.since = dayKey(SINCE);
-index.total = Object.values(index.files).reduce((a, b) => a + b, 0);
+index.storage = useSupabase ? 'supabase' : 'files';
+index.total = useSupabase ? index.dbCount + hits.length : Object.values(index.files).reduce((a, b) => a + b, 0);
 index.updatedAt = Date.now();
 index.lastRun = { found: hits.length, checked: done, skippedOld: old, platforms: platformCount, seconds: Math.round((Date.now() - started) / 1000) };
 await fs.writeFile(INDEX_FILE, JSON.stringify(index, null, 2));

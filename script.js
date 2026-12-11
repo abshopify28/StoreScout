@@ -37,6 +37,7 @@ const hidden = new Set(loadJSON(HIDDEN_KEY, []));
 let busy = false;
 let stopRequested = false;
 let jobCtrl = null;          // aborting this cancels every request of the running job
+let appMode = 'open';        // 'open' = public data files, 'supabase' = members-only database
 
 const saveLeads = () => saveJSON(LEADS_KEY, leads);
 const saveStatus = () => saveJSON(STATUS_KEY, statusMap);
@@ -184,14 +185,12 @@ async function checkStore(domain, certSeen) {
     D.applyProducts(lead, await fetchJSON(`${base}/products.json?limit=250`));
   }
 
-  if (!lead.emails.length && lead.platform !== 'Other' && !stopRequested) {
+  // contact pages: look for email, WhatsApp and phone if the homepage didn't have them
+  if ((!lead.emails.length || !lead.whatsapp) && lead.platform !== 'Other' && !stopRequested) {
     for (const p of D.CONTACT_PATHS[lead.platform] || D.CONTACT_PATHS.default) {
       const r = await fetchText(base + p);
-      if (r.text && r.ok) {
-        lead.emails = D.extractEmails(r.text);
-        if (!Object.keys(lead.socials).length) lead.socials = D.extractSocials(r.text);
-      }
-      if (lead.emails.length || stopRequested) break;
+      if (r.text && r.ok) D.applyContacts(lead, r.text);
+      if ((lead.emails.length && lead.whatsapp) || stopRequested) break;
     }
   }
 
@@ -470,6 +469,11 @@ function rowHTML(l) {
   const gaps = (l.gaps || []).map((g) => `<span class="chip gap">${esc(g)}</span>`).join('');
   const statuses = ['New', 'Contacted', 'Replied', 'Won', 'Skip']
     .map((s) => `<option${s === l.leadStatus ? ' selected' : ''}>${s}</option>`).join('');
+  const wa = D.whatsappLink(l);
+  const phone = (l.phones || [])[0];
+  const waCell = wa
+    ? `<a class="wa-btn" href="${esc(wa.url)}" target="_blank" rel="noopener">WhatsApp</a><div class="sub">+${esc(wa.number)}${wa.confirmed ? '' : ' · phone, may be on WhatsApp'}</div>`
+    : phone ? `<a href="tel:${esc(phone)}">${esc(phone)}</a><div class="sub">phone</div>` : '<span class="sub">–</span>';
   const state = l.password ? '<span class="badge pre">Pre-launch</span>' : '<span class="badge live">Live</span>';
   const platCls = l.platform === 'Shopify' ? 'plat shopify' : 'plat';
 
@@ -484,6 +488,7 @@ function rowHTML(l) {
     <td>${l.products ?? '–'}${price}</td>
     <td>${launch}</td>
     <td>${esc(l.theme) || '–'}</td>
+    <td>${waCell}</td>
     <td class="contact">${emails || '<span class="sub">no email found</span>'}${socials ? `<div class="socials">${socials}</div>` : ''}</td>
     <td><div class="chips">${apps || '<span class="sub">–</span>'}</div></td>
     <td><div class="chips">${gaps}</div></td>
@@ -515,7 +520,7 @@ function exportCSV() {
   if (!rows.length) { alert('No leads to export.'); return; }
   const header = ['Store name', 'Domain', 'URL', 'Platform', 'Category', 'Status', 'Country', 'City', 'Currency',
     'Products', 'Min price', 'Max price', 'Domain registered', 'First product', 'Last product added', 'SSL first seen',
-    'Theme', 'myshopify domain', 'Emails', 'Instagram', 'Facebook', 'TikTok', 'X', 'Pinterest', 'YouTube', 'WhatsApp',
+    'Theme', 'myshopify domain', 'Emails', 'WhatsApp number', 'WhatsApp link', 'Phones', 'Instagram', 'Facebook', 'TikTok', 'X', 'Pinterest', 'YouTube', 'WhatsApp',
     'Apps', 'Gaps', 'Description', 'Lead status'];
   const iso = (t) => (t ? new Date(t).toISOString().slice(0, 10) : '');
   const lines = [header.map(csvCell).join(',')];
@@ -524,7 +529,8 @@ function exportCSV() {
     lines.push([
       l.name, l.domain, l.url, l.platform, l.category, l.password ? 'Pre-launch' : 'Live', countryName(l.country), l.city, l.currency,
       l.products, l.priceMin, l.priceMax, iso(l.registered), iso(l.estLaunch), iso(l.lastProduct), iso(l.certSeen),
-      l.theme, l.myshopify, (l.emails || []).join('; '), s.Instagram, s.Facebook, s.TikTok, s.X, s.Pinterest, s.YouTube, s.WhatsApp,
+      l.theme, l.myshopify, (l.emails || []).join('; '),
+      (D.whatsappLink(l) || {}).number ? '+' + D.whatsappLink(l).number : '', (D.whatsappLink(l) || {}).url || '', (l.phones || []).join('; '), s.Instagram, s.Facebook, s.TikTok, s.X, s.Pinterest, s.YouTube, s.WhatsApp,
       (l.apps || []).map((a) => a.name).join('; '), (l.gaps || []).join('; '), l.description, l.leadStatus,
     ].map(csvCell).join(','));
   }
@@ -538,7 +544,40 @@ function exportCSV() {
 
 /* ---------- Shared database (filled by GitHub Actions) ---------- */
 
+/* Members-only database (Supabase): only readable with an active trial, paid plan or owner account */
+async function loadFromSupabase() {
+  const sb = window.SS.sb;
+  const C = window.SS_CONFIG || {};
+  const bar = $('#dbBar');
+  const pick = $('#dbMonths').value;
+  const cutoff = pick === 'all' ? null : new Date(Date.now() - Number(pick) * DAY).toISOString();
+  const max = C.maxStoresToLoad || 30000;
+  dbIndex = { since: C.since || '2026-12-01' };
+  $('#dbStatus').textContent = 'Loading stores…';
+
+  const next = {};
+  for (let from = 0; from < max; from += 1000) {
+    let q = sb.from('stores').select('data').order('first_seen', { ascending: false }).range(from, from + 999);
+    if (cutoff) q = q.gte('first_seen', cutoff);
+    const { data, error } = await q;
+    if (error) { $('#dbStatus').textContent = `Could not load stores: ${error.message}`; bar.classList.add('off'); return; }
+    for (const r of data) if (r.data && r.data.domain) next[r.data.domain] = r.data;
+    $('#dbStatus').textContent = `Loading stores… ${Object.keys(next).length}`;
+    if (data.length < 1000) break;
+  }
+  dbLeads = next;
+
+  const { data: stats } = await sb.rpc('store_stats');
+  const total = stats && stats.total != null ? stats.total : Object.keys(next).length;
+  const updated = stats && stats.updated ? ` · newest added ${new Date(stats.updated).toLocaleString()}` : '';
+  const loaded = Object.keys(next).length < total ? ` · showing the newest ${Object.keys(next).length}` : '';
+  $('#dbStatus').innerHTML = `<strong>Database:</strong> ${total} stores since ${fmtDate(Date.parse(dbIndex.since))}${updated}${loaded}`;
+  bar.classList.remove('off');
+  render();
+}
+
 async function loadDatabase() {
+  if (appMode === 'supabase') return loadFromSupabase();
   const bar = $('#dbBar');
   try {
     const res = await fetch(`data/index.json?t=${Date.now()}`, { cache: 'no-store' });
@@ -699,11 +738,15 @@ $('#dayStrip').addEventListener('click', (e) => {
 $('#dayPicker').addEventListener('change', (e) => selectDay(e.target.value));
 $('#fAge').addEventListener('change', () => { if ($('#fAge').value !== '0') { selectedDay = ''; render(); } });
 
-initSettingsForm();
-updateNicheHint();
-render();
-loadDatabase();
-hasOwnApi().then((ok) => {
-  $('#fetchMode').textContent = ok ? 'Fetch helper: built-in (Vercel) ✓' : 'Fetch helper: public proxies (host on Vercel for reliable checks)';
-  $('#fetchMode').classList.toggle('good', ok);
-});
+// Called by account.js once the visitor is allowed in ('open' when accounts are not set up)
+window.startApp = function (mode) {
+  appMode = mode;
+  initSettingsForm();
+  updateNicheHint();
+  render();
+  loadDatabase();
+  hasOwnApi().then((ok) => {
+    $('#fetchMode').textContent = ok ? 'Fetch helper: built-in ✓' : 'Fetch helper: public proxies';
+    $('#fetchMode').classList.toggle('good', ok);
+  });
+};

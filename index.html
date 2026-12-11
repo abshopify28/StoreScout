@@ -18,12 +18,88 @@
       <small>new store finder</small>
     </div>
     <div class="top-right">
-      <span id="fetchMode" class="fetch-mode">Checking fetch helper…</span>
-      <button id="settingsBtn" class="btn ghost" type="button">⚙ Settings</button>
+      <div id="accountBox" class="account hidden">
+        <span id="accPlan" class="plan"></span>
+        <span id="accEmail" class="acc-email"></span>
+        <button id="upgradeBtn" class="btn primary small hidden" type="button">Upgrade</button>
+        <button id="adminBtn" class="btn small hidden" type="button">Admin</button>
+        <button id="logoutBtn" class="btn ghost small" type="button">Log out</button>
+      </div>
     </div>
   </header>
 
+  <!-- Sign up / log in -->
+  <section id="authView" class="auth-wrap hidden">
+    <div class="auth-card">
+      <img src="logo.png" alt="" width="72" height="72" class="auth-logo">
+      <h1>StoreScout</h1>
+      <p class="auth-sub">Find newly launched Shopify stores every day, with contacts, WhatsApp and the gaps you can pitch. <strong>Free trial, no card needed.</strong></p>
+      <div id="authTabs" class="auth-tabs">
+        <button id="tabLogin" type="button" class="on">Log in</button>
+        <button id="tabSignup" type="button">Create account</button>
+      </div>
+      <form id="authForm" data-mode="login">
+        <h2 id="authTitle">Log in</h2>
+        <label id="authEmailWrap">Email<input id="authEmail" type="email" autocomplete="email" required></label>
+        <label id="authPassWrap">Password<input id="authPass" type="password" minlength="6" autocomplete="current-password"></label>
+        <button id="authSubmit" class="btn primary wide" type="submit">Log in</button>
+        <p id="authMsg" class="auth-msg"></p>
+        <a href="#" id="forgotLink" class="auth-link">Forgot password?</a>
+        <a href="#" id="backToLogin" class="auth-link hidden">← Back to log in</a>
+      </form>
+    </div>
+  </section>
+
+  <!-- Upgrade -->
+  <section id="paywallView" class="modal hidden">
+    <div class="modal-card pay-card">
+      <button id="payClose" class="modal-x" type="button" aria-label="Close">✕</button>
+      <h2 id="payTitle">Upgrade to full access</h2>
+      <p id="payLead" class="hint"></p>
+      <div id="payPrice" class="pay-price"></div>
+      <ul class="pay-list">
+        <li>Every new Shopify store, every day, since December 2026</li>
+        <li>Pick any launch date, niche, country, category or platform</li>
+        <li>Emails, WhatsApp, phone and social links for each store</li>
+        <li>Gaps to pitch: free theme, no reviews, no pixel and more</li>
+        <li>Unlimited CSV export and lead tracking</li>
+      </ul>
+      <p id="payInstructions" class="pay-instr"></p>
+      <p id="payBank" class="pay-bank hidden"></p>
+      <button id="payCard" class="btn primary wide hidden" type="button">💳 Pay with card</button>
+      <a id="payWhatsApp" class="btn primary wide wa" href="#" target="_blank" rel="noopener">Message us on WhatsApp to activate</a>
+      <p id="payMsg" class="auth-msg"></p>
+      <button id="payRefresh" class="btn wide" type="button">I've paid, check my account</button>
+    </div>
+  </section>
+
+  <!-- Owner admin -->
+  <section id="adminView" class="modal hidden">
+    <div class="modal-card admin-card">
+      <button id="adminClose" class="modal-x" type="button" aria-label="Close">✕</button>
+      <h2>Admin: accounts</h2>
+      <p id="adminStats" class="hint"></p>
+      <input id="adminSearch" type="search" placeholder="Search email or note…">
+      <div class="table-wrap admin-table">
+        <table>
+          <thead><tr><th>Account</th><th>Access</th><th>Trial ends</th><th>Paid until</th><th>Note</th><th></th></tr></thead>
+          <tbody id="adminBody"></tbody>
+        </table>
+      </div>
+      <p class="hint small">"+30 days" / "+1 year" add paid access (added on top of any time left). "Remove" ends access now.</p>
+    </div>
+  </section>
+
+  <div id="appView" class="hidden">
   <main class="container">
+    <div id="trialBanner" class="trial-banner hidden">
+      <span id="trialText"></span>
+      <button id="trialUpgrade" class="btn primary small" type="button">Upgrade</button>
+    </div>
+    <div class="tools-row">
+      <span id="fetchMode" class="fetch-mode">Checking fetch helper…</span>
+      <button id="settingsBtn" class="btn ghost small" type="button">⚙ Settings</button>
+    </div>
     <!-- Settings -->
     <section id="settingsPanel" class="card hidden">
       <h2>Settings</h2>
@@ -177,6 +253,7 @@
               <th>Products</th>
               <th>Launched</th>
               <th>Theme</th>
+              <th>WhatsApp</th>
               <th>Contact</th>
               <th>Apps</th>
               <th>Gaps</th>
@@ -195,8 +272,12 @@
   <footer class="footer">
     The database grows automatically every 6 hours via GitHub Actions. Your lead statuses and manual checks are saved in this browser.
   </footer>
+  </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="config.js"></script>
   <script src="detect.js"></script>
   <script src="script.js"></script>
+  <script src="account.js"></script>
 </body>
 </html>

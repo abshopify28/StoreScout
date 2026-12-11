@@ -1,52 +1,74 @@
-# StoreScout – New Shopify Store Finder
+# StoreScout – New Store Finder
 
-Finds newly launched Shopify stores and turns them into leads, like FisherLeads, hosted free on GitHub.
+Finds newly launched Shopify (and other platform) stores every day and turns them into leads: platform, category, country, launch date, emails, **WhatsApp**, phone, socials, apps and the gaps you can pitch.
 
-## How it works
-- **Auto-collector (GitHub Actions):** every 6 hours, `collector/collect.mjs` runs on GitHub's servers and gathers **all** new stores launched since `since` (1 Dec 2026), forever:
-  1. downloads the free daily list of newly registered domains (whoisds.com) and DNS-checks every domain: anything pointing to Shopify's servers is a Shopify store
-  2. searches certificate logs (crt.sh) with a broad word list (or only your niche, if `keywords` is set) and checks the platform of each new site
-  3. collects store name, platform, category, country, currency, product count, price range, launch date, theme, apps, emails and social links, plus the gaps you can pitch
-  4. skips stores launched before `since`, and saves the rest to `data/stores/YYYY-MM-DD.json` (one file per day)
-- **Niche box (website):** empty = every store in the database. Type a niche (e.g. `skincare, pet`) = only matching stores, and "Find & check" searches only that niche. Stores you paste in "Check your own list" always show.
-- **Filters (all free):** Platform (Shopify, WooCommerce, Wix, Squarespace, BigCommerce…), Country, Category (Beauty, Fashion, Pets, Home…) and Launched (24 hours to 90 days).
-- **Website:** loads the database automatically. You can filter, mark lead status, hide stores, export CSV, and still run manual searches or paste your own list.
+## What's in the project
+| File | What it does |
+|---|---|
+| `index.html`, `style.css`, `script.js` | The website |
+| `detect.js` | Rules that recognise platforms, categories, contacts (used by the site and the robot) |
+| `account.js`, `config.js` | Accounts, free trial, upgrade screen, owner Admin panel |
+| `supabase/setup.sql` | One-time database setup for accounts (paste into Supabase) |
+| `collector/collect.mjs`, `collector/config.json` | The robot that collects new stores |
+| `.github/workflows/collect.yml` | Runs the robot every 6 hours on GitHub |
+| `api/fetch.js` | Fetch helper for Vercel |
+| `functions/api/fetch.js` | Same fetch helper for Cloudflare Pages |
+| `logo.png`, `favicon.*` | Logo and browser icon |
 
-## Setup (one time, about 5 minutes)
-1. Create a new GitHub repo (public is easiest; Actions minutes are unlimited on public repos).
-2. Upload **everything in this folder, keeping the folder structure**, including the hidden `.github` folder:
-   ```
-   index.html  style.css  script.js  README.md
-   .github/workflows/collect.yml
-   collector/collect.mjs  collector/config.json
-   detect.js  api/fetch.js
-   data/index.json  data/checked.json  data/stores/.gitkeep
-   ```
-   Tip: on the GitHub website, drag the whole unzipped folder contents into "Add file → Upload files". If `.github` doesn't upload (hidden on Mac/Windows), create the file manually: Add file → Create new file → name it `.github/workflows/collect.yml` and paste the contents.
-3. **Settings → Actions → General → Workflow permissions →** choose **Read and write permissions** → Save.
-4. **Settings → Pages →** Deploy from a branch → `main` / `(root)` → Save.
-5. **Actions tab →** "Collect new Shopify stores" → **Run workflow** to fill the database right away. After that it runs on its own every 6 hours.
+## Two modes
+- **Open mode (no accounts):** `config.js` has no Supabase details. Anyone with the link can use everything. Stores are saved as public files in `data/stores`.
+- **Members mode (accounts + paid access):** fill in Supabase in `config.js`. Visitors must create an account, get a **3-day free trial**, then need paid access. **The owner email always has full access, free.** Stores are saved in Supabase, where only members can read them.
 
-Your site: `https://<username>.github.io/<repo>/`
+## Turning on accounts (members mode)
 
-## Host on Vercel (recommended)
-Vercel runs the built-in fetch helper `api/fetch.js`, so "Check your own list" and "Find & check" work reliably.
-Free public proxies (used on GitHub Pages) are often blocked, so checks there can fail.
-1. vercel.com → Continue with GitHub → Add New → Project → import StoreScout
-2. Framework preset: **Other** → Deploy
-The top bar of the site shows "Fetch helper: built-in (Vercel) ✓" when it's working.
+### 1. Create the database (Supabase, free)
+1. Go to **supabase.com** → sign up → **New project** (any name, choose a strong database password, region close to your users).
+2. Open **SQL Editor** → **New query**.
+3. Open `supabase/setup.sql`, change `YOUR-EMAIL@example.com` to **your** email, paste the whole file and click **Run**.
+4. **Authentication → URL Configuration:** set **Site URL** to your website address (e.g. `https://storescout.pages.dev`) and add the same address under **Redirect URLs**.
 
-## Tuning
-Edit `collector/config.json`:
-- `since` – only keep stores launched on or after this date.
-- `keywords` – leave `[]` to collect all stores; add words (e.g. `["skincare", "pet"]`) to make the robot collect only those niches.
-- `newlyRegistered`, `nrdDaysAgo`, `dnsConcurrency`, `dnsMinutes` – the newly-registered-domains + DNS source.
-- `platforms` – which platforms the collector keeps (remove any you don't want).
+### 2. Connect the website
+1. Supabase → **Project Settings → API** (or **API Keys**).
+2. Copy the **Project URL** and the **anon / publishable** key into `config.js` (`supabaseUrl`, `supabaseAnonKey`).
+3. Also set in `config.js`: `price`, `pricePeriod`, `ownerWhatsApp` (your number, digits only, with country code), `bankDetails`.
+4. Never put the **service_role / secret** key in `config.js`.
+
+### 3. Connect the robot
+1. GitHub repo → **Settings → Secrets and variables → Actions → New repository secret**:
+   - `SUPABASE_URL` = your Project URL
+   - `SUPABASE_SERVICE_KEY` = the **service_role / secret** key (this one stays secret on GitHub)
+2. Replace `.github/workflows/collect.yml` with the new version (it passes these secrets to the robot).
+3. **Actions → Collect new Shopify stores → Run workflow.** The first run moves your existing stores from the public `data/stores` files into Supabase and deletes those files.
+
+### 4. Create your owner account
+Open your site → **Create account** with the email you put in `setup.sql` → click the confirmation email → log in. You'll see **Owner · free** and an **Admin** button.
+
+### Selling access (before Paystack)
+Customers sign up → 3-day trial → upgrade screen tells them to pay by bank transfer / WhatsApp. When they pay, open **Admin**, find their email, click **+30 days** (or **+1 year**). Use the note box to record payments. **Remove** ends access.
+
+## Card payments (Paystack, card only)
+When `paystackPublicKey` is set in `config.js`, the upgrade screen shows only **Pay with card**. After a successful card payment, `functions/api/paystack-verify.js` checks it with Paystack (card only, correct amount, not reused) and unlocks the account for `PLAN_DAYS` days automatically. Each payment gives one period of access (customers pay again to renew).
+1. Create a Paystack account and finish business verification to go live.
+2. Paystack → **Settings → API Keys & Webhooks**: copy the **public key** into `config.js` (`paystackPublicKey`) and set `paystackAmount` / `paystackCurrency` / `price`.
+3. Cloudflare Pages → your project → **Settings → Variables and Secrets** → add (as **Secret** where possible): `PAYSTACK_SECRET_KEY`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_KEY`, `PLAN_AMOUNT` (e.g. `1500000` for ₦15,000), `PLAN_CURRENCY` (`NGN`), `PLAN_DAYS` (`30`). Then redeploy.
+4. Test with the `pk_test_` / `sk_test_` keys and a Paystack test card first, then switch to live keys.
+
+## Hosting
+Vercel's free (Hobby) plan is for **non-commercial** use only. For a paid app either:
+- **Cloudflare Pages (free, commercial use allowed):** dash.cloudflare.com → Workers & Pages → Create → Pages → Connect to Git → pick StoreScout → Framework preset **None**, build command empty, output directory `/` → Deploy. The fetch helper in `functions/api/fetch.js` runs automatically.
+- **Vercel Pro** (paid), keeping `api/fetch.js`.
+
+## The robot (`collector/config.json`)
+- `since` – only keep stores launched on or after this date (default 2026-12-01).
+- `keywords` – `[]` = collect all stores; or a niche list like `["skincare", "pet"]`.
+- `newlyRegistered`, `nrdDaysAgo`, `dnsConcurrency`, `dnsMinutes` – daily newly-registered-domains list + DNS check for Shopify.
+- `platforms` – which platforms to keep.
 - `maxChecksPerRun`, `concurrency`, `lookbackDays`, `certLogMinutes`, `timeBudgetMinutes`, `lookupRegistrationDate`.
 
 ## Limits (honest)
-- Shopify has no public list of new stores, so this uses the same public signals lead tools use. It won't catch stores that only use their free `.myshopify.com` address (no custom domain = no new certificate).
-- crt.sh is free and sometimes overloaded; a run that gets nothing just tries again 6 hours later.
-- GitHub pauses scheduled workflows in repos with no activity for 60 days. The robot's own commits normally keep it active; if GitHub ever emails you that it was disabled, open the Actions tab and click Enable.
-- Size is not unlimited: GitHub repos work best under ~1 GB and data files under 100 MB each. Daily files keep each file small for tens of thousands of stores a month. If it gets very large, move old months to another repo or a database such as Supabase.
+- Shopify has no public list of new stores; this uses public signals (new domains, DNS, SSL certificates). Stores on a free `.myshopify.com` address only are not found.
+- WhatsApp numbers come from WhatsApp links on the store; otherwise an international phone number is shown as "may be on WhatsApp".
+- Supabase free plan: 500 MB database (hundreds of thousands of stores). Free projects pause after a week with no visits; the robot's saves normally keep it active.
+- GitHub pauses scheduled workflows after 60 days with no repo activity. If GitHub emails you, open Actions and click Enable.
+- Older versions of the public store files stay in the repo's history. If that matters, make a fresh repo after switching to members mode.
 - When contacting leads, follow anti-spam laws and Fiverr's Terms of Service.
