@@ -311,3 +311,12 @@ input[type="email"], input[type="password"] {
   background: var(--bg); border: 1px solid var(--border); border-radius: 8px; outline: none;
 }
 input[type="email"]:focus, input[type="password"]:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+/* Telegram contact button */
+.btn.tg { background: #229ed9; border-color: #229ed9; color: #fff; }
+.btn.tg:hover { background: #1c8cc2; }
+.top-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+a.btn.tg { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+.auth-help { text-align: center; font-size: 13px; margin-top: 14px; opacity: .85; }
+.auth-help a, .footer a { color: #229ed9; }
+.footer a { display: inline-block; margin-left: 6px; }

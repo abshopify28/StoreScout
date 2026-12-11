@@ -6,25 +6,25 @@
    ========================================================= */
 window.SS_CONFIG = {
   // From Supabase → Project Settings → API. Leave empty to run without accounts (open mode).
-  supabaseUrl: '',
-  supabaseAnonKey: '',
+  supabaseUrl: 'https://lyckgohxkwgholtektil.supabase.co',
+  supabaseAnonKey: 'sb_publishable_u3__HkbpoBgUX8RdUXRaAQ_xJ-PFhV4',
 
   // What the upgrade screen shows
   appName: 'StoreScout',
-  price: '₦15,000',                   // shown on the upgrade screen
+  price: '$25',                   // shown on the upgrade screen
   pricePeriod: 'month',
   trialDays: 3,                       // keep the same as trial_days in setup.sql
 
-  // How people pay you until Paystack is connected
-  ownerWhatsApp: '',                  // your WhatsApp number with country code, digits only, e.g. 2348012345678
-  paymentInstructions: 'Send your payment by bank transfer, then message us on WhatsApp with your account email. We will activate your account within a few hours.',
+  // Support contact and the message shown until Paystack is connected
+  ownerTelegram: 'https://t.me/Harbitechy_number_sip_Voip',   // Support button (Telegram)
+  paymentInstructions: 'Card payments are being set up. Please check back soon, or contact support.',
   bankDetails: '',                    // e.g. 'Bank: GTBank · Account name: Your Name · Account no: 0123456789'
 
   // Card payments with Paystack (card only). Leave the key empty until your Paystack account is ready.
   // When set, the upgrade screen shows only "Pay with card" and accounts unlock automatically.
   paystackPublicKey: '',              // pk_test_... while testing, then pk_live_...
-  paystackAmount: 1500000,            // price in kobo/cents: ₦15,000 = 1500000. Must match PLAN_AMOUNT on Cloudflare
-  paystackCurrency: 'NGN',
+  paystackAmount: 2500,               // price in cents: $25.00 = 2500. Must match PLAN_AMOUNT on Cloudflare
+  paystackCurrency: 'USD',
 
   // How many stores to load at most (keeps the page fast)
   maxStoresToLoad: 30000,

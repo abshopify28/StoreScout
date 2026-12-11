@@ -30,7 +30,7 @@ Finds newly launched Shopify (and other platform) stores every day and turns the
 ### 2. Connect the website
 1. Supabase → **Project Settings → API** (or **API Keys**).
 2. Copy the **Project URL** and the **anon / publishable** key into `config.js` (`supabaseUrl`, `supabaseAnonKey`).
-3. Also set in `config.js`: `price`, `pricePeriod`, `ownerWhatsApp` (your number, digits only, with country code), `bankDetails`.
+3. Also set in `config.js`: `price`, `pricePeriod`, `ownerTelegram` (your t.me link) or `ownerWhatsApp` (number, digits only, with country code), `bankDetails`.
 4. Never put the **service_role / secret** key in `config.js`.
 
 ### 3. Connect the robot
@@ -50,7 +50,7 @@ Customers sign up → 3-day trial → upgrade screen tells them to pay by bank t
 When `paystackPublicKey` is set in `config.js`, the upgrade screen shows only **Pay with card**. After a successful card payment, `functions/api/paystack-verify.js` checks it with Paystack (card only, correct amount, not reused) and unlocks the account for `PLAN_DAYS` days automatically. Each payment gives one period of access (customers pay again to renew).
 1. Create a Paystack account and finish business verification to go live.
 2. Paystack → **Settings → API Keys & Webhooks**: copy the **public key** into `config.js` (`paystackPublicKey`) and set `paystackAmount` / `paystackCurrency` / `price`.
-3. Cloudflare Pages → your project → **Settings → Variables and Secrets** → add (as **Secret** where possible): `PAYSTACK_SECRET_KEY`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_KEY`, `PLAN_AMOUNT` (e.g. `1500000` for ₦15,000), `PLAN_CURRENCY` (`NGN`), `PLAN_DAYS` (`30`). Then redeploy.
+3. Cloudflare Pages → your project → **Settings → Variables and Secrets** → add (as **Secret** where possible): `PAYSTACK_SECRET_KEY`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_KEY`, `PLAN_AMOUNT` (`2500` for $25.00), `PLAN_CURRENCY` (`USD`), `PLAN_DAYS` (`30`). Then redeploy.
 4. Test with the `pk_test_` / `sk_test_` keys and a Paystack test card first, then switch to live keys.
 
 ## Hosting

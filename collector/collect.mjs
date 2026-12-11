@@ -211,10 +211,11 @@ async function check(domain, certSeen) {
    to Supabase, where only signed-in members can read them. Otherwise they are saved
    as public JSON files in data/stores (the original free mode). */
 
-const SB_URL = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
-const SB_KEY = process.env.SUPABASE_SERVICE_KEY || '';
+const SB_URL = (process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '').replace(/\/rest\/v1$/, '');
+const SB_KEY = (process.env.SUPABASE_SERVICE_KEY || '').trim();
 const useSupabase = Boolean(SB_URL && SB_KEY);
-const sbHeaders = { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json' };
+// New sb_secret_ keys go in the apikey header only; legacy JWT keys (eyJ...) also need Authorization.
+const sbHeaders = { apikey: SB_KEY, 'Content-Type': 'application/json', ...(SB_KEY.startsWith('eyJ') ? { Authorization: `Bearer ${SB_KEY}` } : {}) };
 
 async function sbKnownDomains() {
   const out = new Set();

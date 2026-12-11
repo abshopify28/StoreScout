@@ -14,6 +14,16 @@
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const DAYMS = 86400000;
 
+  /* ---------- Support (Telegram) links ---------- */
+  const tgRaw = String(C.ownerTelegram || '').trim();
+  const SUPPORT_URL = tgRaw
+    ? (/^https?:\/\//i.test(tgRaw) ? tgRaw : 'https://t.me/' + tgRaw.replace(/^(t\.me\/|@)/i, ''))
+    : '';
+  document.querySelectorAll('.support-link').forEach((a) => {
+    if (SUPPORT_URL) { a.href = SUPPORT_URL; a.classList.remove('hidden'); }
+    else a.classList.add('hidden');
+  });
+
   /* ---------- Open mode (no accounts configured) ---------- */
   if (!C.supabaseUrl || !C.supabaseAnonKey || !window.supabase) {
     if (C.supabaseUrl && !window.supabase) console.warn('Supabase library failed to load; running without accounts.');
@@ -22,7 +32,9 @@
     return;
   }
 
-  const sb = window.supabase.createClient(C.supabaseUrl, C.supabaseAnonKey);
+  // accept the URL with or without a trailing /rest/v1/
+  const sbUrl = String(C.supabaseUrl).trim().replace(/\/+$/, '').replace(/\/rest\/v1$/, '');
+  const sb = window.supabase.createClient(sbUrl, String(C.supabaseAnonKey).trim());
   window.SS = { sb };
   let started = false;
   let profile = null;
@@ -125,13 +137,10 @@
     $('#payInstructions').textContent = C.paymentInstructions || '';
     $('#payBank').textContent = C.bankDetails || '';
     show('#payBank', Boolean(C.bankDetails));
-    const wa = String(C.ownerWhatsApp || '').replace(/\D/g, '');
-    const msg = `Hi, I want to activate ${C.appName || 'StoreScout'} (${C.price}/${C.pricePeriod}). My account email: ${userEmail}`;
-    $('#payWhatsApp').href = wa ? `https://wa.me/${wa}?text=${encodeURIComponent(msg)}` : '#';
     const card = Boolean(C.paystackPublicKey);
-    // card only: when Paystack is set up, hide the manual (bank / WhatsApp) way to pay
+    // Payments are card only (Paystack). Telegram is just for support questions.
     show('#payCard', card);
-    show('#payWhatsApp', !card && Boolean(wa));
+    show('#paySupport', Boolean(SUPPORT_URL));
     show('#payInstructions', !card);
     show('#payBank', !card && Boolean(C.bankDetails));
     $('#payCard').textContent = `💳 Pay ${C.price || ''} with card`;
@@ -187,7 +196,7 @@
         key: C.paystackPublicKey,
         email: userEmail,
         amount: Number(C.paystackAmount),
-        currency: C.paystackCurrency || 'NGN',
+        currency: C.paystackCurrency || 'USD',
         channels: ['card'],                       // card only
         ref: reference,
         metadata: { user_id: profile && profile.id },

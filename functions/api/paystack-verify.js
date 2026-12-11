@@ -5,8 +5,8 @@
 //   SUPABASE_URL          https://xxxx.supabase.co
 //   SUPABASE_ANON_KEY     the anon / publishable key
 //   SUPABASE_SERVICE_KEY  the service_role / secret key
-//   PLAN_AMOUNT           price in the smallest unit (kobo/cents): ₦15,000 = 1500000
-//   PLAN_CURRENCY         NGN (or USD if enabled on your Paystack account)
+//   PLAN_AMOUNT           price in cents: $25.00 = 2500
+//   PLAN_CURRENCY         USD (USD must be enabled on your Paystack account)
 //   PLAN_DAYS             days of access per payment, e.g. 30
 
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json' } });
@@ -16,9 +16,9 @@ export async function onRequestPost({ request, env }) {
   const missing = need.filter((k) => !env[k]);
   if (missing.length) return json({ ok: false, error: `Server not set up: missing ${missing.join(', ')}` }, 500);
 
-  const SB = env.SUPABASE_URL.replace(/\/$/, '');
+  const SB = env.SUPABASE_URL.trim().replace(/\/+$/, '').replace(/\/rest\/v1$/, '');
   const amount = Number(env.PLAN_AMOUNT);
-  const currency = (env.PLAN_CURRENCY || 'NGN').toUpperCase();
+  const currency = (env.PLAN_CURRENCY || 'USD').toUpperCase();
   const days = Number(env.PLAN_DAYS || 30);
 
   // 1. Who is paying? (the logged-in Supabase user)
@@ -49,7 +49,7 @@ export async function onRequestPost({ request, env }) {
   // 3. Record the payment (once) and extend access
   const gRes = await fetch(`${SB}/rest/v1/rpc/grant_paid_access`, {
     method: 'POST',
-    headers: { apikey: env.SUPABASE_SERVICE_KEY, Authorization: `Bearer ${env.SUPABASE_SERVICE_KEY}`, 'content-type': 'application/json' },
+    headers: { apikey: env.SUPABASE_SERVICE_KEY, 'content-type': 'application/json', ...(String(env.SUPABASE_SERVICE_KEY).startsWith('eyJ') ? { Authorization: `Bearer ${env.SUPABASE_SERVICE_KEY}` } : {}) },
     body: JSON.stringify({ target: user.id, add_days: days, ref: reference, paid_amount: Number(tx.amount), paid_currency: tx.currency, payer_email: user.email }),
   });
   if (!gRes.ok) {
