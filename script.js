@@ -795,6 +795,7 @@ $('#fAge').addEventListener('change', () => { if ($('#fAge').value !== '0') { se
 // Called by account.js once the visitor is allowed in ('open' when accounts are not set up)
 window.startApp = function (mode) {
   appMode = mode;
+  document.body.classList.toggle('not-owner', mode === 'supabase' && window.SS.plan !== 'owner');
   initSettingsForm();
   updateNicheHint();
   render();

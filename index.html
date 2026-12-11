@@ -98,12 +98,12 @@
       <span id="trialText"></span>
       <button id="trialUpgrade" class="btn primary small" type="button">Upgrade</button>
     </div>
-    <div class="tools-row">
+    <div class="tools-row owner-only">
       <span id="fetchMode" class="fetch-mode">Checking fetch helper…</span>
       <button id="settingsBtn" class="btn ghost small" type="button">⚙ Settings</button>
     </div>
     <!-- Settings -->
-    <section id="settingsPanel" class="card hidden">
+    <section id="settingsPanel" class="card hidden owner-only">
       <h2>Settings</h2>
       <div class="grid2">
         <label>How to fetch websites
@@ -163,7 +163,7 @@
       </div>
     </section>
 
-    <div class="grid2">
+    <div class="grid2 owner-only">
       <!-- Discover -->
       <section class="card">
         <h2><span class="step">1</span> Discover new domains</h2>
@@ -195,7 +195,7 @@
     </div>
 
     <!-- Progress -->
-    <section id="progressCard" class="card hidden">
+    <section id="progressCard" class="card hidden owner-only">
       <div class="progress-head">
         <span id="progressText">Working…</span>
         <button id="stopBtn" class="btn danger small" type="button">■ Stop</button>
@@ -272,7 +272,7 @@
   </main>
 
   <footer class="footer">
-    The database grows automatically every 6 hours via GitHub Actions. Your lead statuses and manual checks are saved in this browser.
+    <span class="owner-only">The database grows automatically every 6 hours via GitHub Actions. </span>New stores are added throughout the day. Your lead statuses are saved in this browser.
     <a class="support-link hidden" href="#" target="_blank" rel="noopener">Need help? Contact support on Telegram</a>
   </footer>
   </div>
