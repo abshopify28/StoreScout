@@ -44,7 +44,7 @@
   function accessOf(p) {
     if (!p) return { ok: false, kind: 'none', label: 'Account not set up' };
     const now = Date.now();
-    if (p.is_owner) return { ok: true, kind: 'owner', label: 'Owner · free' };
+    if (p.is_owner) return { ok: true, kind: 'owner', label: 'Owner' };
     if (p.paid_until && Date.parse(p.paid_until) > now) return { ok: true, kind: 'pro', label: `Pro · until ${fmt(p.paid_until)}` };
     if (p.trial_ends && Date.parse(p.trial_ends) > now) {
       const left = Math.ceil((Date.parse(p.trial_ends) - now) / DAYMS);
