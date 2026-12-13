@@ -37,6 +37,7 @@ const hidden = new Set(loadJSON(HIDDEN_KEY, []));
 let busy = false;
 let stopRequested = false;
 let jobCtrl = null;          // aborting this cancels every request of the running job
+let loadError = '';
 let dayCounts = null;        // members (not owner): launch-day -> number of stores, from the server
 let appMode = 'open';        // 'open' = public data files, 'supabase' = members-only database
 
@@ -413,7 +414,7 @@ function renderDays(baseRows) {
   picker.value = selectedDay;
   $('#dayLabel').textContent = selectedDay
     ? `Showing stores launched on ${new Date(`${selectedDay}T00:00:00`).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}`
-    : (dayCounts ? 'Click a date to see the stores launched that day.' : 'Click a date to see the stores launched that day, or choose All dates.');
+    : (dayCounts ? (loadError || 'Click a date to see the stores launched that day.') : 'Click a date to see the stores launched that day, or choose All dates.');
 }
 
 async function selectDay(k) {
@@ -617,9 +618,13 @@ async function loadFromSupabase() {
     dbIndex = { since: C0.since || '2026-12-01' };
     $('#ageWrap').classList.add('hidden');
     $('#monthsWrap').classList.add('hidden');
+    dayCounts = {};                       // members never get the "All dates" button
+    document.querySelector('.day-title').textContent = 'PICK A DATE FOR YOUR LEADS';
     const { data, error } = await sb.rpc('store_day_counts', { tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' });
-    if (error) { $('#dbStatus').textContent = /Upgrade/i.test(error.message) ? 'Upgrade to see leads.' : `Could not load: ${error.message}`; bar.classList.add('off'); return; }
-    dayCounts = {};
+    if (error) {
+      loadError = /Upgrade/i.test(error.message) ? 'Upgrade to see leads.' : `Could not load the dates: ${error.message}`;
+      $('#dbStatus').textContent = loadError; renderDays([]); return;
+    }
     for (const r of data || []) dayCounts[r.day] = Number(r.n);
     bar.classList.remove('off');
     dbLeads = {};
