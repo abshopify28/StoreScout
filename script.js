@@ -38,6 +38,7 @@ let busy = false;
 let stopRequested = false;
 let jobCtrl = null;          // aborting this cancels every request of the running job
 let loadError = '';
+let countsReady = true;
 let dayCounts = null;        // members (not owner): launch-day -> number of stores, from the server
 let appMode = 'open';        // 'open' = public data files, 'supabase' = members-only database
 
@@ -400,9 +401,10 @@ function renderDays(baseRows) {
   for (let d = new Date(); d >= start; d.setDate(d.getDate() - 1)) days.push(localDay(d.getTime()));
   const chip = (k, top, bottom, n, cls = '') =>
     `<button type="button" class="day${k === selectedDay ? ' on' : ''}${n ? '' : ' zero'}${cls}" data-day="${k}">
-      <span class="d-top">${top}</span><span class="d-mid">${bottom}</span><span class="d-n">${n} store${n === 1 ? '' : 's'}</span></button>`;
+      <span class="d-top">${top}</span><span class="d-mid">${bottom}</span><span class="d-n">${countsReady ? `${n} store${n === 1 ? '' : 's'}` : '…'}</span></button>`;
   const allCount = baseRows.length;
-  $('#dayStrip').innerHTML = (dayCounts ? '' : chip('', 'All', 'dates', allCount, ' all')) + days.map((k) => {
+  const hint = '<div class="day on pick-hint"><span class="d-top">Pick</span><span class="d-mid">a date</span><span class="d-n">to see leads</span></div>';
+  $('#dayStrip').innerHTML = (dayCounts ? (selectedDay ? '' : hint) : chip('', 'All', 'dates', allCount, ' all')) + days.map((k) => {
     const d = new Date(`${k}T00:00:00`);
     const top = d.toLocaleDateString(undefined, { weekday: 'short' });
     const mid = d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
@@ -626,6 +628,7 @@ async function loadFromSupabase() {
       $('#dbStatus').textContent = loadError; renderDays([]); return;
     }
     for (const r of data || []) dayCounts[r.day] = Number(r.n);
+    countsReady = true;
     bar.classList.remove('off');
     dbLeads = {};
     $('#dbStatus').textContent = 'Pick a launch date below to see its stores.';
@@ -818,7 +821,7 @@ $('#leadsBody').addEventListener('click', (e) => {
 $('#dbMonths').addEventListener('change', loadDatabase);
 $('#dayStrip').addEventListener('click', (e) => {
   const b = e.target.closest('.day');
-  if (b) selectDay(b.dataset.day);
+  if (b && b.dataset.day !== undefined) selectDay(b.dataset.day);
 });
 $('#dayPicker').addEventListener('change', (e) => selectDay(e.target.value));
 $('#fAge').addEventListener('change', () => { if ($('#fAge').value !== '0') { selectedDay = ''; render(); } });
@@ -826,7 +829,9 @@ $('#fAge').addEventListener('change', () => { if ($('#fAge').value !== '0') { se
 // Called by account.js once the visitor is allowed in ('open' when accounts are not set up)
 window.startApp = function (mode) {
   appMode = mode;
-  document.body.classList.toggle('not-owner', mode === 'supabase' && window.SS.plan !== 'owner');
+  const member = mode === 'supabase' && window.SS.plan !== 'owner';
+  document.body.classList.toggle('not-owner', member);
+  if (member) { dayCounts = {}; countsReady = false; document.querySelector('.day-title').textContent = 'PICK A DATE FOR YOUR LEADS'; }
   initSettingsForm();
   updateNicheHint();
   render();
