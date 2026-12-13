@@ -417,10 +417,9 @@ function renderDays(baseRows) {
 }
 
 async function selectDay(k) {
-  if (dayCounts && !k) k = localDay(Date.now());
   selectedDay = k || '';
   if (selectedDay) $('#fAge').value = '0';
-  if (dayCounts) await loadDay(selectedDay);
+  if (dayCounts) { if (selectedDay) await loadDay(selectedDay); else { dbLeads = {}; $('#dbStatus').textContent = 'Pick a launch date to see its stores.'; } }
   render();
   if (selectedDay) {
     const on = $('#dayStrip .day.on');
@@ -470,7 +469,21 @@ function filteredLeads(ignoreDay = false) {
 
 /* ---------- Table ---------- */
 
-function rowHTML(l) {
+function lockedRowHTML(l, n) {
+  const blur = (t) => `<span class="blur">${t}</span>`;
+  return `<tr class="locked">
+    <td class="num">${n}</td>
+    <td><div class="store-name">${blur('Hidden store name')}</div>${blur('hidden-domain.com')}
+      <div class="tags"><span class="plat">${esc(l.platform || '')}</span></div></td>
+    <td><span class="chip cat">${esc(l.category || '')}</span></td>
+    <td>${esc(countryName(l.country)) || '–'}</td>
+    <td>${blur('00')}</td><td>${blur('Dec 00, 2026')}</td><td>${blur('Theme name')}</td>
+    <td>${blur('+000 000 0000')}</td><td>${blur('name@hidden.com')}</td>
+    <td>${blur('Klaviyo')}</td><td>${blur('No reviews')}</td><td></td><td></td>
+  </tr>`;
+}
+
+function rowHTML(l, n) {
   const { ts: lt, src } = D.launchInfo(l);
   const launch = lt ? `${fmtDate(lt)}<div class="sub">${daysAgo(lt)} · ${src}</div>` : '<span class="sub">–</span>';
   const price = l.priceMin != null
@@ -491,6 +504,7 @@ function rowHTML(l) {
   const platCls = l.platform === 'Shopify' ? 'plat shopify' : 'plat';
 
   return `<tr>
+    <td class="num">${n}</td>
     <td>
       <div class="store-name">${esc(l.name || l.domain)}</div>
       <a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.domain)}</a>
@@ -515,7 +529,17 @@ function render() {
   renderDays(filteredLeads(true));
   const rows = filteredLeads();
   const total = allLeads().length;
-  $('#leadsBody').innerHTML = rows.slice(0, 1000).map(rowHTML).join('');
+  rows.sort((a, b) => (a.locked ? 1 : 0) - (b.locked ? 1 : 0));   // opened leads first, locked after
+  let html = '', noteDone = false;
+  const lockedN = rows.filter((l) => l.locked).length;
+  rows.slice(0, 1000).forEach((l, i) => {
+    if (l.locked && !noteDone) {
+      noteDone = true;
+      html += `<tr class="lock-note"><td colspan="13">🔒 <strong>${lockedN} more lead${lockedN === 1 ? '' : 's'}</strong> launched on this date. <a href="#" data-upgrade>Upgrade to unlock all leads</a></td></tr>`;
+    }
+    html += l.locked ? lockedRowHTML(l, i + 1) : rowHTML(l, i + 1);
+  });
+  $('#leadsBody').innerHTML = html;
   $('#leadCount').textContent = rows.length === total ? rows.length : `${rows.length} / ${total}`;
   $('#emptyState').classList.toggle('hidden', rows.length > 0);
   $('#moreNote').classList.toggle('hidden', rows.length <= 1000);
@@ -529,7 +553,7 @@ function csvCell(v) {
 }
 
 function exportCSV() {
-  const rows = filteredLeads();
+  const rows = filteredLeads().filter((l) => !l.locked);
   if (!rows.length) { alert('No leads to export.'); return; }
   const header = ['Store name', 'Domain', 'URL', 'Platform', 'Category', 'Status', 'Country', 'City', 'Currency',
     'Products', 'Min price', 'Max price', 'Domain registered', 'First product', 'Last product added', 'SSL first seen',
@@ -570,16 +594,16 @@ async function loadDay(day) {
   const next = {};
   for (const r of data || []) if (r.data && r.data.domain) next[r.data.domain] = r.data;
   dbLeads = next;
-  await showTrialStatus(Object.keys(next).length, day);
+  await showTrialStatus(Object.values(next).filter((l) => !l.locked).length, day, Object.keys(next).length);
 }
 
-async function showTrialStatus(n, day) {
+async function showTrialStatus(n, day, all) {
   const sb = window.SS.sb;
   const { data: t } = await sb.rpc('trial_status');
   const pretty = new Date(`${day}T00:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
   if (t && t.plan === 'trial') {
     const left = Math.max(0, Math.min(t.daily - t.used_today, t.daily * t.days - t.used_total));
-    $('#dbStatus').innerHTML = `<strong>Free trial:</strong> ${t.used_today} of ${t.daily} new leads used today · ${t.used_total} of ${t.daily * t.days} in total · ${left} left today. Showing ${n} for ${pretty}. Upgrade for every lead.`;
+    $('#dbStatus').innerHTML = `<strong>Free trial:</strong> ${t.used_today} of ${t.daily} new leads used today · ${t.used_total} of ${t.daily * t.days} in total · ${left} left today. ${all} stores launched on ${pretty}: ${n} unlocked for you, the rest are locked. Upgrade to unlock all.`;
   } else {
     $('#dbStatus').innerHTML = `<strong>${n}</strong> store${n === 1 ? '' : 's'} launched on ${pretty}`;
   }
@@ -598,7 +622,9 @@ async function loadFromSupabase() {
     dayCounts = {};
     for (const r of data || []) dayCounts[r.day] = Number(r.n);
     bar.classList.remove('off');
-    return selectDay(localDay(Date.now()));
+    dbLeads = {};
+    $('#dbStatus').textContent = 'Pick a launch date below to see its stores.';
+    return;
   }
   const C = window.SS_CONFIG || {};
   const bar = $('#dbBar');
@@ -805,3 +831,7 @@ window.startApp = function (mode) {
     $('#fetchMode').classList.toggle('good', ok);
   });
 };
+
+document.addEventListener('click', (e) => {
+  if (e.target.closest && e.target.closest('[data-upgrade]')) { e.preventDefault(); const b = $('#upgradeBtn'); if (b) b.click(); }
+});

@@ -323,3 +323,10 @@ a.btn.tg { text-decoration: none; display: inline-flex; align-items: center; jus
 
 /* hidden from clients, shown to the owner only */
 body.not-owner .owner-only { display: none !important; }
+
+/* numbered leads, locked (blurred) leads */
+td.num { color: var(--muted); font-weight: 600; width: 36px; }
+tr.locked td { user-select: none; }
+tr.locked .blur { filter: blur(5px); pointer-events: none; display: inline-block; }
+tr.lock-note td { background: #fff7e0; text-align: center; padding: 12px; font-size: 14px; }
+tr.lock-note a { font-weight: 700; }
