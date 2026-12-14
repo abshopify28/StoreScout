@@ -439,6 +439,7 @@ function filteredLeads(ignoreDay = false) {
   const age = Number($('#fAge').value);
   const maxP = $('#fMaxProducts').value === '' ? null : Number($('#fMaxProducts').value);
   const status = $('#fStatus').value;
+  const social = $('#fSocial').value;
   const needEmail = $('#fEmail').checked;
   const preOnly = $('#fPassword').checked;
 
@@ -448,6 +449,7 @@ function filteredLeads(ignoreDay = false) {
       if (platform && l.platform !== platform) return false;
       if (country && l.country !== country) return false;
       if (category && l.category !== category) return false;
+      if (social && !l.locked && !(social === '*' ? Object.keys(l.socials || {}).some((k) => k !== 'WhatsApp') : (l.socials || {})[social])) return false;
       if (needEmail && !(l.emails || []).length) return false;
       if (preOnly && !l.password) return false;
       if (status && l.leadStatus !== status) return false;
@@ -481,7 +483,7 @@ function lockedRowHTML(l, n) {
     <td><span class="chip cat">${esc(l.category || '')}</span></td>
     <td>${esc(countryName(l.country)) || '–'}</td>
     <td>${blur('00')}</td><td>${blur('Dec 00, 2026')}</td><td>${blur('Theme name')}</td>
-    <td>${blur('+000 000 0000')}</td><td>${blur('name@hidden.com')}</td>
+    <td>${blur('+000 000 0000')}</td><td>${blur('name@hidden.com')}</td><td>${blur('IG FB')}</td>
     <td>${blur('Klaviyo')}</td><td>${blur('No reviews')}</td><td></td><td></td>
   </tr>`;
 }
@@ -494,6 +496,10 @@ function rowHTML(l, n) {
   const emails = (l.emails || []).map((e) => `<a href="mailto:${esc(e)}">${esc(e)}</a>`).join('');
   const socials = Object.entries(l.socials || {})
     .map(([n, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a>`).join('');
+  const SOC = { Instagram: ['IG', '#e1306c'], Facebook: ['FB', '#1877f2'], TikTok: ['TT', '#111'], X: ['X', '#000'],
+    Pinterest: ['Pin', '#e60023'], YouTube: ['YT', '#ff0000'] };
+  const socialCell = Object.entries(SOC).filter(([n]) => (l.socials || {})[n])
+    .map(([n, [ab, col]]) => `<a class="soc" style="background:${col}" href="${esc(l.socials[n])}" target="_blank" rel="noopener" title="${n}">${ab}</a>`).join('');
   const apps = (l.apps || []).map((a) => `<span class="chip">${esc(a.name)}</span>`).join('');
   const gaps = (l.gaps || []).map((g) => `<span class="chip gap">${esc(g)}</span>`).join('');
   const statuses = ['New', 'Contacted', 'Replied', 'Won', 'Skip']
@@ -519,7 +525,8 @@ function rowHTML(l, n) {
     <td>${launch}</td>
     <td>${esc(l.theme) || '–'}</td>
     <td>${waCell}</td>
-    <td class="contact">${emails || '<span class="sub">no email found</span>'}${socials ? `<div class="socials">${socials}</div>` : ''}</td>
+    <td class="contact">${emails || '<span class="sub">no email found</span>'}</td>
+    <td><div class="soc-row">${socialCell || '<span class="sub">–</span>'}</div></td>
     <td><div class="chips">${apps || '<span class="sub">–</span>'}</div></td>
     <td><div class="chips">${gaps}</div></td>
     <td><select data-status="${esc(l.domain)}">${statuses}</select></td>
@@ -538,7 +545,7 @@ function render() {
   rows.slice(0, 1000).forEach((l, i) => {
     if (l.locked && !noteDone) {
       noteDone = true;
-      html += `<tr class="lock-note"><td colspan="13">🔒 <strong>${lockedN} more lead${lockedN === 1 ? '' : 's'}</strong> launched on this date. <a href="#" data-upgrade>Upgrade to unlock all leads</a></td></tr>`;
+      html += `<tr class="lock-note"><td colspan="14">🔒 <strong>${lockedN} more lead${lockedN === 1 ? '' : 's'}</strong> launched on this date. <a href="#" data-upgrade>Upgrade to unlock all leads</a></td></tr>`;
     }
     html += l.locked ? lockedRowHTML(l, i + 1) : rowHTML(l, i + 1);
   });
@@ -793,6 +800,7 @@ $('#resetFilters').addEventListener('click', () => {
   if (dayCounts) { selectDay(''); }
   $('#search').value = '';
   $('#fMaxProducts').value = '';
+  $('#fSocial').value = '';
   $('#fEmail').checked = false;
   $('#fPassword').checked = false;
   render();
@@ -815,7 +823,7 @@ $('#leadsBody').addEventListener('click', (e) => {
   render();
 });
 
-['#search', '#fPlatform', '#fCountry', '#fCategory', '#fAge', '#fMaxProducts', '#fStatus', '#fEmail', '#fPassword']
+['#search', '#fPlatform', '#fCountry', '#fCategory', '#fAge', '#fMaxProducts', '#fStatus', '#fSocial', '#fEmail', '#fPassword']
   .forEach((s) => $(s).addEventListener(s === '#search' || s === '#fMaxProducts' ? 'input' : 'change', render));
 
 $('#dbMonths').addEventListener('change', loadDatabase);
