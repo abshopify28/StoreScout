@@ -144,7 +144,7 @@
     show('#paySupport', Boolean(SUPPORT_URL));
     show('#payInstructions', !card);
     show('#payBank', !card && Boolean(C.bankDetails));
-    $('#payCard').textContent = `💳 Pay ${C.price || ''} with card`;
+    $('#payCard').textContent = `💳 Pay ${C.price || ''} (card or bank transfer)`;
     $('#payRefresh').textContent = card ? 'Already paid? Check my account' : "I've paid, check my account";
     payMsg('');
     show('#paywallView', true);
@@ -198,7 +198,7 @@
         email: userEmail,
         amount: Number(C.paystackAmount),
         currency: C.paystackCurrency || 'USD',
-        channels: ['card'],                       // card only
+        channels: ['card', 'bank_transfer'],      // card + bank transfer (transfer works for Naira charges)
         ref: reference,
         metadata: { user_id: profile && profile.id },
         callback: function (resp) { verifyPayment(resp.reference || reference); },

@@ -41,7 +41,7 @@ export async function onRequestPost({ request, env }) {
   const tx = p && p.data;
   if (!pRes.ok || !p || !p.status || !tx) return json({ ok: false, error: 'Could not confirm the payment with Paystack.' }, 400);
   if (tx.status !== 'success') return json({ ok: false, error: `Payment not completed (${tx.status}).` }, 400);
-  if (tx.channel !== 'card') return json({ ok: false, error: 'Only card payments are accepted.' }, 400);
+  if (!['card', 'bank_transfer', 'bank'].includes(tx.channel)) return json({ ok: false, error: 'This payment method is not accepted.' }, 400);
   if (String(tx.currency).toUpperCase() !== currency || Number(tx.amount) < amount) return json({ ok: false, error: 'Payment amount does not match the price.' }, 400);
   const paidFor = (tx.metadata && tx.metadata.user_id) || '';
   if (paidFor && paidFor !== user.id) return json({ ok: false, error: 'This payment belongs to another account.' }, 400);
