@@ -8,7 +8,11 @@
   <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
   <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="landing.css">
 </head>
 <body>
   <header class="topbar">
@@ -18,6 +22,8 @@
       <small>new store finder</small>
     </div>
     <div class="top-right">
+      <button id="navLogin" class="btn ghost small hidden" type="button" data-auth="login">Log in</button>
+      <button id="navSignup" class="btn primary small hidden" type="button" data-auth="signup">Start free trial</button>
       <a class="btn small tg support-link hidden" href="#" target="_blank" rel="noopener" title="Contact support on Telegram">💬 Support</a>
       <div id="accountBox" class="account hidden">
         <span id="accPlan" class="plan"></span>
@@ -28,6 +34,110 @@
       </div>
     </div>
   </header>
+
+  <!-- Home page for visitors who are not logged in -->
+  <div id="landingView" class="hidden">
+    <section class="ld-hero">
+      <div class="ld-wrap">
+        <div>
+          <h1>Be the first to message a <em>new online store.</em></h1>
+          <p class="ld-lead">StoreScout lists online stores the day they launch, with the owner's email, WhatsApp and social links, and what the store is still missing. Pick a date, export the leads and start the conversation.</p>
+          <div class="ld-cta">
+            <a class="ld-btn main" href="#" data-auth="signup">Start free trial</a>
+            <a class="ld-btn" href="#" data-auth="login">Log in</a>
+          </div>
+          <p class="ld-fine"><span data-cfg="trialDays">3</span> days free. 15 new leads every day. No card needed.</p>
+        </div>
+        <div aria-label="Example of the lead list">
+          <div class="ld-sample">
+            <div class="ld-sample-bar"><span>Launch date</span><b>Example data</b></div>
+            <div class="ld-days">
+              <div class="ld-day">Fri<b>Dec 11</b>429</div>
+              <div class="ld-day">Sat<b>Dec 12</b>130</div>
+              <div class="ld-day on">Sun<b>Dec 13</b>251</div>
+              <div class="ld-day">Mon<b>Dec 14</b>318</div>
+            </div>
+            <div class="ld-rows">
+              <div class="ld-row"><div><strong>Juniper &amp; Oak Candles</strong><span class="sub">Home &amp; Garden · United States</span></div><span class="sub">No reviews yet</span><div class="ld-pills"><span class="ld-pill em">Email</span><span class="ld-pill ig">IG</span></div></div>
+              <div class="ld-row"><div><strong>Kora Skin Studio</strong><span class="sub">Beauty &amp; Skincare · Nigeria</span></div><span class="sub">Free theme</span><div class="ld-pills"><span class="ld-pill wa">WhatsApp</span><span class="ld-pill fb">FB</span></div></div>
+              <div class="ld-row lock"><div><strong>Hidden store name</strong><span class="sub">Fashion &amp; Apparel · Canada</span></div><span class="sub">No pixel</span><div class="ld-pills"><span class="ld-pill em">Email</span></div></div>
+              <div class="ld-row lock"><div><strong>Hidden store name</strong><span class="sub">Electronics · United Kingdom</span></div><span class="sub">No reviews</span><div class="ld-pills"><span class="ld-pill wa">WhatsApp</span></div></div>
+            </div>
+            <div class="ld-lock">🔒 Trial shows 15 leads a day. Upgrade to unlock the rest.</div>
+          </div>
+          <p class="ld-cap">Sample stores for illustration. Your list shows real stores.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="ld-sec">
+      <div class="ld-wrap">
+        <h2>From new store to first message in three steps</h2>
+        <div class="ld-steps">
+          <div class="ld-step"><b>1</b><h3>Pick a launch date</h3><p>Every date shows how many stores launched that day, so you choose where to look.</p></div>
+          <div class="ld-step"><b>2</b><h3>Review the leads</h3><p>See each store's category, country, products, theme, contacts and the gaps you could fix.</p></div>
+          <div class="ld-step"><b>3</b><h3>Export and reach out</h3><p>Download the list, then message the owner by email, WhatsApp or social media while the store is still new.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="ld-sec ld-band">
+      <div class="ld-wrap">
+        <h2>Everything you need to pitch a new store</h2>
+        <p class="ld-intro">Each lead comes with what you need to decide whether to contact them, and what to say.</p>
+        <div class="ld-get">
+          <div><h3>Ways to reach the owner</h3><p>Business email, phone, WhatsApp and Instagram, Facebook, TikTok, X, Pinterest and YouTube links, where the store shows them.</p></div>
+          <div><h3>Gaps you can pitch</h3><p>Free theme, no reviews, no tracking pixel and more, so your first message is about something real.</p></div>
+          <div><h3>Filters that save time</h3><p>Narrow by launch date, niche, country, category, platform, social network or email.</p></div>
+          <div><h3>Track your outreach</h3><p>Mark each lead as New, Contacted, Replied, Won or Skip, and export the list as a CSV.</p></div>
+        </div>
+        <div class="ld-who"><span>Freelancers</span><span>Web developers</span><span>Marketing agencies</span><span>Store builders</span></div>
+        <p class="ld-plats"><b>Stores from:</b> Shopify, WordPress, Magento, Ecwid and Wix. More platforms are coming soon.</p>
+      </div>
+    </section>
+
+    <section class="ld-sec ld-price">
+      <div class="ld-wrap">
+        <h2>Try it free, then pay only if it earns its place</h2>
+        <div class="ld-plans">
+          <div class="ld-plan">
+            <h3>Free trial</h3>
+            <div class="ld-big">$0 <small>for <span data-cfg="trialDays">3</span> days</small></div>
+            <ul><li>15 new leads every day</li><li>Pick any launch date</li><li>Export the leads you unlock</li></ul>
+            <a class="ld-btn" href="#" data-auth="signup">Start free trial</a>
+          </div>
+          <div class="ld-plan pro">
+            <h3>Full access</h3>
+            <div class="ld-big"><span data-cfg="price">$25</span> <small>per month</small></div>
+            <ul><li>Every new store, every day, since December 2026</li><li>All contacts, social links and gaps</li><li>Unlimited export for any launch date</li><li>Pay by card or bank transfer</li></ul>
+            <a class="ld-btn main" href="#" data-auth="signup">Start free trial</a>
+          </div>
+        </div>
+        <p class="ld-note">You are charged in Naira at checkout. Each payment gives you 30 days of access, with no automatic renewal.</p>
+      </div>
+    </section>
+
+    <section class="ld-sec">
+      <div class="ld-wrap">
+        <h2>Questions people ask first</h2>
+        <div class="ld-faq">
+          <details><summary>Where do the contacts come from?</summary><p>StoreScout only shows information that a store publishes on its own website, such as a contact email, phone number or social links. If a store doesn't show a contact, we don't list one.</p></details>
+          <details><summary>How new are the stores?</summary><p>New stores are added throughout the day. Each date lists the stores that launched on it.</p></details>
+          <details><summary>What do I get in the free trial?</summary><p>For <span data-cfg="trialDays">3</span> days you can open 15 new leads a day, pick any date and export them. After the trial, you upgrade to keep going.</p></details>
+          <details><summary>Do I have to cancel?</summary><p>No. Each payment gives you 30 days of full access and nothing renews on its own.</p></details>
+          <details><summary>How do I get help?</summary><p>Message us on Telegram. The Support button at the top of every page opens the chat.</p></details>
+        </div>
+      </div>
+    </section>
+
+    <section class="ld-final">
+      <div class="ld-wrap">
+        <h2>Your next client launched today.</h2>
+        <div class="ld-cta"><a class="ld-btn main" href="#" data-auth="signup">Start free trial</a></div>
+      </div>
+    </section>
+    <footer class="ld-foot"><div class="ld-wrap"><span>StoreScout</span><span>Need help? <a class="support-link hidden" href="#" target="_blank" rel="noopener">Contact support on Telegram</a></span></div></footer>
+  </div>
 
   <!-- Sign up / log in -->
   <section id="authView" class="auth-wrap hidden">
@@ -48,7 +158,7 @@
         <a href="#" id="forgotLink" class="auth-link">Forgot password?</a>
         <a href="#" id="backToLogin" class="auth-link hidden">← Back to log in</a>
       </form>
-      <p class="auth-help">Need help? <a class="support-link hidden" href="#" target="_blank" rel="noopener">Contact support on Telegram</a></p>
+      <p class="auth-help"><a href="#" data-home>← Back to home</a> · Need help? <a class="support-link hidden" href="#" target="_blank" rel="noopener">Contact support on Telegram</a></p>
     </div>
   </section>
 

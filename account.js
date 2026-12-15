@@ -85,7 +85,15 @@
     el.className = `auth-msg ${kind}`;
   }
 
+  function showLanding() {
+    show('#appView', false); show('#paywallView', false); show('#adminView', false);
+    show('#accountBox', false); show('#authView', false);
+    show('#landingView', true); show('#navLogin', true); show('#navSignup', true);
+    document.querySelectorAll('[data-cfg]').forEach((el) => { const v = C[el.dataset.cfg]; if (v != null && v !== '') el.textContent = v; });
+  }
+
   function showAuth(mode = 'login') {
+    show('#landingView', false); show('#navLogin', false); show('#navSignup', false);
     show('#appView', false);
     show('#paywallView', false);
     show('#adminView', false);
@@ -95,7 +103,11 @@
   }
 
   async function onSession(session) {
-    if (!session) { showAuth(); return; }
+    if (!session) {
+      if ($('#authView').classList.contains('hidden')) showLanding(); // keep the form open if someone is typing
+      return;
+    }
+    show('#landingView', false); show('#navLogin', false); show('#navSignup', false);
     userEmail = session.user.email;
     profile = await loadProfile(session.user.id);
     const a = accessOf(profile);
@@ -267,6 +279,11 @@
   $('#adminBtn').addEventListener('click', openAdmin);
 
   /* ---------- Auth form ---------- */
+  document.addEventListener('click', (e) => {
+    const go = e.target.closest && e.target.closest('[data-auth]');
+    if (go) { e.preventDefault(); showAuth(go.dataset.auth); window.scrollTo(0, 0); return; }
+    if (e.target.closest && e.target.closest('[data-home]')) { e.preventDefault(); showLanding(); window.scrollTo(0, 0); }
+  });
   $('#tabLogin').addEventListener('click', () => setAuthMode('login'));
   $('#tabSignup').addEventListener('click', () => setAuthMode('signup'));
   $('#forgotLink').addEventListener('click', (e) => { e.preventDefault(); setAuthMode('reset'); });
