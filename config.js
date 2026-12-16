@@ -22,7 +22,7 @@ window.SS_CONFIG = {
 
   // Card payments with Paystack (card only). Leave the key empty until your Paystack account is ready.
   // When set, the upgrade screen shows only "Pay with card" and accounts unlock automatically.
-  paystackPublicKey: 'pk_test_4aac039707b6a718f194390eae900e2d8b47fcc8',              // pk_test_... while testing, then pk_live_...
+  paystackPublicKey: 'pk_live_6fee309a427261d9fe12f96d331d45bffca2d94b',              // pk_test_... while testing, then pk_live_...
   paystackAmount: 3750000,               // price in cents: $25.00 = 2500. Must match PLAN_AMOUNT on Cloudflare
   paystackCurrency: 'NGN',
 
