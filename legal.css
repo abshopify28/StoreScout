@@ -1,0 +1,16 @@
+
+.legal-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 20px; margin-top: 14px; font-size: 14px; }
+.legal-links a { color: inherit; opacity: .8; text-decoration: underline; text-underline-offset: 3px; }
+.legal-links a:hover { opacity: 1; }
+.ld-legal { margin-top: 14px; }
+.ld-legal .legal-links { justify-content: flex-start; margin-top: 0; }
+.footer .legal-links { margin-top: 10px; }
+.legal-page { max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; line-height: 1.7; font-size: 17px; }
+.legal-page h1 { font-size: 34px; line-height: 1.15; margin: 18px 0 6px; }
+.legal-page h2 { font-size: 21px; margin: 32px 0 8px; }
+.legal-page .updated { color: var(--muted, #5a6b64); font-size: 14px; margin-bottom: 24px; }
+.legal-page ul { padding-left: 22px; }
+.legal-page li { margin: 6px 0; }
+.legal-top { display: flex; align-items: center; gap: 10px; font-weight: 700; text-decoration: none; color: inherit; }
+.legal-top img { width: 36px; height: 36px; }
+.legal-back { display: inline-block; margin-top: 28px; }
