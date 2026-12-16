@@ -156,8 +156,7 @@
     show('#paySupport', Boolean(SUPPORT_URL));
     show('#payInstructions', !card);
     show('#payBank', !card && Boolean(C.bankDetails));
-    const pay = payPlan();
-    $('#payCard').textContent = pay.currency === 'NGN' && C.usdEnabled ? `💳 Pay ₦37,500 (about ${C.price || '$25'}) by card or bank transfer` : `💳 Pay ${pay.label} (card or bank transfer)`;
+    $('#payCard').textContent = `💳 Pay ${C.price || '$25'} (card or bank transfer)`;
     $('#payRefresh').textContent = card ? 'Already paid? Check my account' : "I've paid, check my account";
     payMsg('');
     show('#paywallView', true);
