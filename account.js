@@ -119,13 +119,14 @@
   }
   async function kickedOut() {
     try { sessionStorage.setItem('ss_kicked', '1'); } catch { /* ignore */ }
-    await sb.auth.signOut();
-    location.reload();
+    try { await Promise.race([sb.auth.signOut({ scope: 'local' }), new Promise((r) => setTimeout(r, 4000))]); } catch { /* ignore */ }
+    try { Object.keys(localStorage).filter((k) => /^sb-.*-auth-token/.test(k)).forEach((k) => localStorage.removeItem(k)); } catch { /* ignore */ }
+    location.href = location.pathname;
   }
   function startDeviceGuard() {
     if (guardTimer) return;
     const run = async () => { if (!(await deviceStillAllowed())) kickedOut(); };
-    guardTimer = setInterval(run, 60000);
+    guardTimer = setInterval(run, 20000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) run(); });
   }
 
@@ -375,7 +376,47 @@
   });
 
   /* ---------- Top bar buttons ---------- */
-  $('#logoutBtn').addEventListener('click', async () => { await sb.auth.signOut(); location.reload(); });
+  async function logOut() {
+    try { await Promise.race([sb.auth.signOut({ scope: 'local' }), new Promise((r) => setTimeout(r, 4000))]); } catch { /* ignore */ }
+    try { Object.keys(localStorage).filter((k) => /^sb-.*-auth-token/.test(k)).forEach((k) => localStorage.removeItem(k)); } catch { /* ignore */ }
+    location.href = location.pathname;                 // fresh load -> home page
+  }
+  $('#logoutBtn').addEventListener('click', logOut);
+
+  /* ---------- Account settings ---------- */
+  function openSettings() {
+    const a = accessOf(profile);
+    $('#setEmail').textContent = userEmail || '';
+    $('#setPlan').textContent = a.kind === 'owner' ? 'Owner' : a.kind === 'pro' ? 'Full access' : a.kind === 'trial' ? 'Free trial' : 'Trial ended';
+    const until = a.kind === 'pro' ? profile.paid_until : a.kind === 'trial' || a.kind === 'expired' ? profile.trial_ends : null;
+    show('#setUntil', Boolean(until)); show('#setUntilLabel', Boolean(until));
+    if (until) { $('#setUntilLabel').textContent = a.kind === 'expired' ? 'Trial ended' : 'Access until'; $('#setUntil').textContent = fmt(until); }
+    show('#setUpgrade', a.kind === 'trial' || a.kind === 'expired');
+    $('#setPassForm').reset(); $('#setPassMsg').textContent = ''; $('#setPassMsg').className = 'auth-msg';
+    show('#settingsView', true);
+  }
+  $('#settingsBtn').addEventListener('click', openSettings);
+  $('#setClose').addEventListener('click', () => show('#settingsView', false));
+  $('#setLogout').addEventListener('click', logOut);
+  $('#setUpgrade').addEventListener('click', () => { show('#settingsView', false); $('#upgradeBtn').click(); });
+  $('#setPassForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = (t, k = '') => { const el = $('#setPassMsg'); el.textContent = t; el.className = 'auth-msg ' + k; };
+    const oldP = $('#setPassOld').value, n1 = $('#setPassNew').value, n2 = $('#setPassNew2').value;
+    if (n1.length < 6) return msg('The new password must be at least 6 characters.', 'err');
+    if (n1 !== n2) return msg('The new passwords do not match.', 'err');
+    if (n1 === oldP) return msg('Choose a password different from the current one.', 'err');
+    $('#setPassBtn').disabled = true; msg('Saving…');
+    registering = true;
+    try {
+      const chk = await sb.auth.signInWithPassword({ email: userEmail, password: oldP });
+      if (chk.error) throw new Error('The current password is not correct.');
+      const { error } = await sb.auth.updateUser({ password: n1 });
+      if (error) throw error;
+      $('#setPassForm').reset(); msg('Password changed. Use the new password next time you log in.', 'ok');
+    } catch (err) { msg(err.message || String(err), 'err'); }
+    finally { registering = false; $('#setPassBtn').disabled = false; }
+  });
   $('#upgradeBtn').addEventListener('click', () => openPaywall(false));
   $('#trialUpgrade').addEventListener('click', () => openPaywall(false));
   $('#payClose').addEventListener('click', () => show('#paywallView', false));

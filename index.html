@@ -30,6 +30,7 @@
         <span id="accPlan" class="plan"></span>
         <span id="accEmail" class="acc-email"></span>
         <button id="upgradeBtn" class="btn primary small hidden" type="button">Upgrade</button>
+        <button id="settingsBtn" class="btn small" type="button">⚙ Settings</button>
         <button id="adminBtn" class="btn small hidden" type="button">Admin</button>
         <button id="logoutBtn" class="btn ghost small" type="button">Log out</button>
       </div>
@@ -160,6 +161,40 @@
         <a href="#" id="backToLogin" class="auth-link hidden">← Back to log in</a>
       </form>
       <p class="auth-help"><a href="#" data-home>← Back to home</a> · Need help? <a class="support-link hidden" href="#" target="_blank" rel="noopener">Contact support on Telegram</a></p>
+      <nav class="legal-links" aria-label="Legal"><a href="terms.html">Terms &amp; Conditions</a><a href="privacy.html">Privacy Policy</a><a href="refund.html">Refund Policy</a></nav>
+    </div>
+  </section>
+
+  <!-- Account settings -->
+  <section id="settingsView" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+    <div class="modal-card set-card">
+      <button id="setClose" class="modal-x" type="button" aria-label="Close">✕</button>
+      <h2 id="setTitle">Account settings</h2>
+      <div class="set-block">
+        <h3>Your account</h3>
+        <dl class="set-dl">
+          <dt>Email</dt><dd id="setEmail"></dd>
+          <dt>Plan</dt><dd id="setPlan"></dd>
+          <dt id="setUntilLabel">Access until</dt><dd id="setUntil"></dd>
+        </dl>
+        <button id="setUpgrade" class="btn primary small hidden" type="button">Upgrade to full access</button>
+      </div>
+      <form id="setPassForm" class="set-block" autocomplete="off">
+        <h3>Change password</h3>
+        <label>Current password<input id="setPassOld" type="password" autocomplete="current-password" required></label>
+        <label>New password<input id="setPassNew" type="password" minlength="6" autocomplete="new-password" required></label>
+        <label>Confirm new password<input id="setPassNew2" type="password" minlength="6" autocomplete="new-password" required></label>
+        <button id="setPassBtn" class="btn primary" type="submit">Save new password</button>
+        <p id="setPassMsg" class="auth-msg"></p>
+      </form>
+      <div class="set-block">
+        <h3>Security</h3>
+        <p class="hint">Your account can be open on one device at a time. If you log in on a new device, the old one is logged out. Forgot your password? Log out and use "Forgot password?" on the log in page.</p>
+      </div>
+      <div class="set-block set-foot">
+        <a class="btn small tg support-link hidden" href="#" target="_blank" rel="noopener">💬 Contact support</a>
+        <button id="setLogout" class="btn ghost small" type="button">Log out</button>
+      </div>
       <nav class="legal-links" aria-label="Legal"><a href="terms.html">Terms &amp; Conditions</a><a href="privacy.html">Privacy Policy</a><a href="refund.html">Refund Policy</a></nav>
     </div>
   </section>
