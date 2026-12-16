@@ -102,14 +102,46 @@
     setAuthMode(mode);
   }
 
+  /* ---------- One device per account (newest login wins; owner exempt) ---------- */
+  let registering = false, guardTimer = null;
+  function deviceId() {
+    try {
+      let d = localStorage.getItem('ss_device');
+      if (!d) { d = (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2)) + ''; localStorage.setItem('ss_device', d); }
+      return d;
+    } catch { return window.__ssDev || (window.__ssDev = Date.now() + '-' + Math.random().toString(36).slice(2)); }
+  }
+  async function deviceStillAllowed() {
+    if (registering) return true;
+    const { data, error } = await sb.rpc('check_device', { p_device: deviceId() });
+    if (error) return true;                       // never lock anyone out because of a network or setup problem
+    return data !== false;
+  }
+  async function kickedOut() {
+    try { sessionStorage.setItem('ss_kicked', '1'); } catch { /* ignore */ }
+    await sb.auth.signOut();
+    location.reload();
+  }
+  function startDeviceGuard() {
+    if (guardTimer) return;
+    const run = async () => { if (!(await deviceStillAllowed())) kickedOut(); };
+    guardTimer = setInterval(run, 60000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) run(); });
+  }
+
   async function onSession(session) {
     if (!session) {
+      let kicked = false;
+      try { kicked = sessionStorage.getItem('ss_kicked') === '1'; sessionStorage.removeItem('ss_kicked'); } catch { /* ignore */ }
+      if (kicked) { showAuth('login'); authMsg('You were logged out because this account was opened on another device. Log in again to use it here.', 'err'); return; }
       if ($('#authView').classList.contains('hidden')) showLanding(); // keep the form open if someone is typing
       return;
     }
     show('#landingView', false); show('#navLogin', false); show('#navSignup', false);
     userEmail = session.user.email;
     profile = await loadProfile(session.user.id);
+    if (!registering && !(await deviceStillAllowed())) { kickedOut(); return; }
+    startDeviceGuard();
     const a = accessOf(profile);
 
     $('#accEmail').textContent = userEmail;
@@ -310,8 +342,14 @@
     authMsg('Please wait…');
     try {
       if (mode === 'login') {
-        const { error } = await sb.auth.signInWithPassword({ email, password });
-        if (error) throw error;
+        registering = true;
+        try {
+          const { error } = await sb.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          await sb.rpc('register_device', { p_device: deviceId() });   // this device becomes the only active one
+        } finally { registering = false; }
+        const { data: cur } = await sb.auth.getSession();
+        if (cur.session) onSession(cur.session);
       } else if (mode === 'signup') {
         if (password.length < 6) throw new Error('Password must be at least 6 characters.');
         const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: redirectTo } });
