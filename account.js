@@ -156,13 +156,25 @@
     show('#paySupport', Boolean(SUPPORT_URL));
     show('#payInstructions', !card);
     show('#payBank', !card && Boolean(C.bankDetails));
-    $('#payCard').textContent = `💳 Pay ${C.price || ''} (card or bank transfer)`;
+    const pay = payPlan();
+    $('#payCard').textContent = pay.currency === 'NGN' && C.usdEnabled ? `💳 Pay ₦37,500 (about ${C.price || '$25'}) by card or bank transfer` : `💳 Pay ${pay.label} (card or bank transfer)`;
     $('#payRefresh').textContent = card ? 'Already paid? Check my account' : "I've paid, check my account";
     payMsg('');
     show('#paywallView', true);
   }
 
   /* ---------- Card payment (Paystack, card only) ---------- */
+  // Nigerian visitors pay in Naira (rate 1,500 per $). Everyone else pays $25 in USD once USD is enabled on Paystack (config.usdEnabled).
+  function isNigeria() {
+    let tz = '';
+    try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch { /* ignore */ }
+    const lang = (navigator.language || '').toLowerCase();
+    return tz === 'Africa/Lagos' || lang === 'en-ng' || lang.endsWith('-ng');
+  }
+  function payPlan() {
+    if (C.usdEnabled && !isNigeria()) return { currency: 'USD', amount: Number(C.paystackAmountUsd || 2500), label: C.price || '$25' };
+    return { currency: C.paystackCurrency || 'NGN', amount: Number(C.paystackAmount), label: '₦' + (Number(C.paystackAmount) / 100).toLocaleString('en-US') };
+  }
   const PENDING_KEY = 'storescout_pending_payment';
   function payMsg(text, kind = '') { const el = $('#payMsg'); el.textContent = text; el.className = `auth-msg ${kind}`; }
 
@@ -208,9 +220,9 @@
       const handler = window.PaystackPop.setup({
         key: C.paystackPublicKey,
         email: userEmail,
-        amount: Number(C.paystackAmount),
-        currency: C.paystackCurrency || 'USD',
-        channels: ['card', 'bank_transfer'],      // card + bank transfer (transfer works for Naira charges)
+        amount: payPlan().amount,
+        currency: payPlan().currency,
+        channels: payPlan().currency === 'NGN' ? ['card', 'bank_transfer'] : ['card'],   // bank transfer is for Naira only
         ref: reference,
         metadata: { user_id: profile && profile.id },
         callback: function (resp) { verifyPayment(resp.reference || reference); },

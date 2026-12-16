@@ -6,7 +6,8 @@
 //   SUPABASE_ANON_KEY     the anon / publishable key
 //   SUPABASE_SERVICE_KEY  the service_role / secret key
 //   PLAN_AMOUNT           price in cents: $25.00 = 2500
-//   PLAN_CURRENCY         USD (USD must be enabled on your Paystack account)
+//   PLAN_CURRENCY         NGN
+//   PLAN_AMOUNT_USD       optional, USD price in cents (default 2500). USD must be enabled on Paystack
 //   PLAN_DAYS             days of access per payment, e.g. 30
 
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json' } });
@@ -18,7 +19,8 @@ export async function onRequestPost({ request, env }) {
 
   const SB = env.SUPABASE_URL.trim().replace(/\/+$/, '').replace(/\/rest\/v1$/, '');
   const amount = Number(env.PLAN_AMOUNT);
-  const currency = (env.PLAN_CURRENCY || 'USD').toUpperCase();
+  const currency = (env.PLAN_CURRENCY || 'NGN').toUpperCase();
+  const usdAmount = Number(env.PLAN_AMOUNT_USD || 2500);   // $25.00 in cents, accepted from visitors outside Nigeria
   const days = Number(env.PLAN_DAYS || 30);
 
   // 1. Who is paying? (the logged-in Supabase user)
@@ -42,7 +44,9 @@ export async function onRequestPost({ request, env }) {
   if (!pRes.ok || !p || !p.status || !tx) return json({ ok: false, error: 'Could not confirm the payment with Paystack.' }, 400);
   if (tx.status !== 'success') return json({ ok: false, error: `Payment not completed (${tx.status}).` }, 400);
   if (!['card', 'bank_transfer', 'bank'].includes(tx.channel)) return json({ ok: false, error: 'This payment method is not accepted.' }, 400);
-  if (String(tx.currency).toUpperCase() !== currency || Number(tx.amount) < amount) return json({ ok: false, error: 'Payment amount does not match the price.' }, 400);
+  const paidCur = String(tx.currency).toUpperCase();
+  const okAmount = (paidCur === currency && Number(tx.amount) >= amount) || (paidCur === 'USD' && Number(tx.amount) >= usdAmount);
+  if (!okAmount) return json({ ok: false, error: 'Payment amount does not match the price.' }, 400);
   const paidFor = (tx.metadata && tx.metadata.user_id) || '';
   if (paidFor && paidFor !== user.id) return json({ ok: false, error: 'This payment belongs to another account.' }, 400);
 
