@@ -15,7 +15,7 @@
   const DAYMS = 86400000;
 
   /* ---------- Support (Telegram) links ---------- */
-  const tgRaw = String(C.ownerTelegram || 'https://t.me/Storescouts_bot').trim();
+  const tgRaw = 'https://t.me/Storescouts_bot';   // support link (set here, so config.js does not matter)
   const SUPPORT_URL = tgRaw
     ? (/^https?:\/\//i.test(tgRaw) ? tgRaw : 'https://t.me/' + tgRaw.replace(/^(t\.me\/|@)/i, ''))
     : '';
