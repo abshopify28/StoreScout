@@ -385,8 +385,11 @@ async function loadFilterCounts() {
   try {
     const { data, error } = await window.SS.sb.rpc('store_filter_counts');
     if (error || !Array.isArray(data)) return;
-    chipCounts = { platform: {}, category: {} };
-    data.forEach((r) => { if (chipCounts[r.kind]) chipCounts[r.kind][r.name] = Number(r.n); });
+    if (data.length && data[0].kind) {            // older version of the database function: no per-platform categories
+      chipCounts = { rows: [], old: data };
+    } else {
+      chipCounts = { rows: data.map((r) => ({ p: r.platform, c: r.category, n: Number(r.n) })) };
+    }
     renderChips();
   } catch { /* chips are optional */ }
 }
@@ -394,12 +397,21 @@ async function loadFilterCounts() {
 function renderChips() {
   const box = $('#chipBox');
   if (!chipCounts) { box.classList.add('hidden'); return; }
-  const live = (window.SS_CONFIG || {}).livePlatforms || Object.keys(chipCounts.platform);
+  const live = (window.SS_CONFIG || {}).livePlatforms || ['Shopify'];
   const chip = (kind, name, n, on) => `<button type="button" class="chip${on ? ' on' : ''}" data-kind="${kind}" data-name="${esc(name)}" aria-pressed="${on}">New ${esc(name)} stores <b>${n.toLocaleString()}</b></button>`;
   const curP = $('#fPlatform').value, curC = $('#fCategory').value;
-  const plats = live.map((p) => [p, chipCounts.platform[p] || 0]).sort((a, b) => b[1] - a[1]);
+  const platTotals = {}, catTotals = {};
+  if (chipCounts.old) {
+    chipCounts.old.forEach((r) => { (r.kind === 'platform' ? platTotals : catTotals)[r.name] = Number(r.n); });
+  } else {
+    chipCounts.rows.forEach((r) => {
+      platTotals[r.p] = (platTotals[r.p] || 0) + r.n;
+      if (!curP || r.p === curP) catTotals[r.c] = (catTotals[r.c] || 0) + r.n;   // categories follow the chosen platform
+    });
+  }
+  const plats = live.map((p) => [p, platTotals[p] || 0]).sort((a, b) => b[1] - a[1]);
   $('#platChips').innerHTML = plats.map(([p, n]) => chip('platform', p, n, p === curP)).join('');
-  const cats = Object.entries(chipCounts.category).sort((a, b) => b[1] - a[1]);
+  const cats = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
   const shown = showAllCats ? cats : cats.filter(([c], i) => i < CAT_SHOWN || c === curC);
   $('#catChips').innerHTML = shown.map(([c, n]) => chip('category', c, n, c === curC)).join('');
   $('#catMore').classList.toggle('hidden', cats.length <= CAT_SHOWN);
