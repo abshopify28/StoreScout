@@ -442,6 +442,23 @@ function firstDay() {
   return (dbIndex && dbIndex.since) || '2026-12-01';
 }
 
+/* Members: the date buttons follow the chosen platform, category and country */
+let lastCountKey = '||', dcToken = 0;
+const filterKey = () => [$('#fPlatform').value, $('#fCategory').value, $('#fCountry').value].join('|');
+async function refreshDayCounts() {
+  if (!dayCounts || !window.SS || !window.SS.sb) return;
+  const mine = ++dcToken;
+  const { data, error } = await window.SS.sb.rpc('store_day_counts', {
+    tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+    p_platform: $('#fPlatform').value || null, p_category: $('#fCategory').value || null, p_country: $('#fCountry').value || null,
+  });
+  if (mine !== dcToken || error || !Array.isArray(data)) return;   // newer click wins; old database function: keep the old numbers
+  const fresh = {};
+  for (const r of data) fresh[r.day] = Number(r.n);
+  dayCounts = fresh;
+  renderDays([]);
+}
+
 function renderDays(baseRows) {
   let counts = {};
   if (dayCounts) counts = dayCounts;
@@ -588,6 +605,7 @@ function rowHTML(l, n) {
 }
 
 function render() {
+  if (dayCounts && countsReady) { const k = filterKey(); if (k !== lastCountKey) { lastCountKey = k; refreshDayCounts(); } }
   refreshFilterOptions();
   renderChips();
   renderDays(filteredLeads(true));
