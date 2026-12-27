@@ -430,6 +430,60 @@ $('#chipBox').addEventListener('click', (e) => {
 });
 $('#catMore').addEventListener('click', () => { showAllCats = !showAllCats; renderChips(); });
 
+/* ---------- Message helper (owner first; set messagesForMembers: true in config.js to open it to everyone) ---------- */
+let msgLead = null, msgChannel = 'email', msgVariant = 0, msgEdited = false;
+const lsGet = (k) => { try { return localStorage.getItem(k) || ''; } catch { return ''; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch { /* ignore */ } };
+
+function msgFill() {
+  if (!msgLead) return;
+  const m = window.SSMessage.build(msgLead, { channel: msgChannel, name: $('#msgName').value, offer: $('#msgOffer').value, variant: msgVariant });
+  $('#msgSubject').value = m.subject;
+  $('#msgBody').value = m.body;
+  msgEdited = false;
+  $('#msgSubjWrap').classList.toggle('hidden', msgChannel !== 'email');
+  const wa = D.whatsappLink(msgLead);
+  $('#msgWa').classList.toggle('hidden', !(wa && msgChannel === 'whatsapp'));
+  if (wa) $('#msgWa').href = `${wa.url}${wa.url.includes('?') ? '&' : '?'}text=${encodeURIComponent(m.body)}`;
+  const email = (msgLead.emails || [])[0];
+  $('#msgMail').classList.toggle('hidden', !(email && msgChannel === 'email'));
+  if (email) $('#msgMail').href = `mailto:${email}?subject=${encodeURIComponent(m.subject)}&body=${encodeURIComponent(m.body)}`;
+  $('#msgCopy').textContent = 'Copy message';
+}
+function openMsg(domain) {
+  msgLead = allLeads().find((x) => x.domain === domain);
+  if (!msgLead) return;
+  msgChannel = (msgLead.emails || []).length || !D.whatsappLink(msgLead) ? 'email' : 'whatsapp';
+  msgVariant = 0;
+  $('#msgName').value = lsGet('ss_msg_name');
+  $('#msgOffer').value = lsGet('ss_msg_offer');
+  $('#msgTitle').textContent = `Message for ${msgLead.name || msgLead.domain}`;
+  document.querySelectorAll('.msg-tabs button').forEach((b) => b.classList.toggle('on', b.dataset.ch === msgChannel));
+  msgFill();
+  $('#msgView').classList.remove('hidden');
+}
+$('#leadsBody').addEventListener('click', (e) => { const b = e.target.closest('[data-msg]'); if (b) openMsg(b.dataset.msg); });
+$('#msgClose').addEventListener('click', () => $('#msgView').classList.add('hidden'));
+$('#msgView').addEventListener('click', (e) => { if (e.target.id === 'msgView') $('#msgView').classList.add('hidden'); });
+document.querySelector('.msg-tabs').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-ch]'); if (!b) return;
+  msgChannel = b.dataset.ch; msgVariant = 0;
+  document.querySelectorAll('.msg-tabs button').forEach((x) => x.classList.toggle('on', x === b));
+  msgFill();
+});
+$('#msgNext').addEventListener('click', () => { msgVariant++; msgFill(); });
+['#msgName', '#msgOffer'].forEach((sel) => $(sel).addEventListener('input', () => {
+  lsSet('ss_msg_name', $('#msgName').value); lsSet('ss_msg_offer', $('#msgOffer').value); msgFill();
+}));
+$('#msgBody').addEventListener('input', () => { msgEdited = true; });
+$('#msgCopy').addEventListener('click', async () => {
+  const text = (msgChannel === 'email' && $('#msgSubject').value ? `Subject: ${$('#msgSubject').value}\n\n` : '') + $('#msgBody').value;
+  try { await navigator.clipboard.writeText(text); }
+  catch { $('#msgBody').select(); document.execCommand('copy'); }
+  $('#msgCopy').textContent = 'Copied!';
+  setTimeout(() => { $('#msgCopy').textContent = 'Copy message'; }, 2000);
+});
+
 /* ---------- Launch date picker ---------- */
 
 let selectedDay = '';   // 'YYYY-MM-DD' in your local time, '' = all dates
@@ -587,6 +641,7 @@ function rowHTML(l, n) {
     <td>
       <div class="store-name">${esc(l.name || l.domain)}</div>
       <a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.domain)}</a>
+      <div><button type="button" class="msg-btn" data-msg="${esc(l.domain)}">✉ Write message</button></div>
       <div class="tags"><span class="${platCls}">${esc(l.platform)}</span>${state}</div>
     </td>
     <td><span class="chip cat">${esc(l.category)}</span></td>
@@ -910,6 +965,7 @@ $('#fAge').addEventListener('change', () => { if ($('#fAge').value !== '0') { se
 
 // Called by account.js once the visitor is allowed in ('open' when accounts are not set up)
 window.startApp = function (mode) {
+  if ((window.SS_CONFIG || {}).messagesForMembers) document.body.classList.add('msg-open');
   appMode = mode;
   const member = mode === 'supabase' && window.SS.plan !== 'owner';
   document.body.classList.toggle('not-owner', member);

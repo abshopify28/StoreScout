@@ -199,6 +199,34 @@
     </div>
   </section>
 
+  <!-- Message helper -->
+  <section id="msgView" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="msgTitle">
+    <div class="modal-card msg-card">
+      <button id="msgClose" class="modal-x" type="button" aria-label="Close">✕</button>
+      <h2 id="msgTitle">Message for this store</h2>
+      <div class="msg-tabs" role="tablist">
+        <button type="button" class="on" data-ch="email">Email</button>
+        <button type="button" data-ch="whatsapp">WhatsApp</button>
+        <button type="button" data-ch="dm">Instagram / Facebook</button>
+      </div>
+      <label id="msgSubjWrap">Subject<input id="msgSubject" type="text"></label>
+      <label>Message<textarea id="msgBody" rows="13"></textarea></label>
+      <div class="msg-actions">
+        <button id="msgCopy" class="btn primary" type="button">Copy message</button>
+        <button id="msgNext" class="btn" type="button">Write another version</button>
+        <a id="msgWa" class="btn wa hidden" href="#" target="_blank" rel="noopener">Open in WhatsApp</a>
+        <a id="msgMail" class="btn hidden" href="#">Open in email app</a>
+      </div>
+      <details class="msg-me">
+        <summary>Your name and what you offer</summary>
+        <label>Your name<input id="msgName" type="text" placeholder="e.g. Shefiu" maxlength="40"></label>
+        <label>What you offer, in one line<input id="msgOffer" type="text" maxlength="160" placeholder="I help new online stores look more trustworthy and turn more visitors into customers."></label>
+        <p class="hint small">Saved in this browser only. The message updates as you type.</p>
+      </details>
+      <p class="hint small">Read it and edit it before you send. Adding one thing only you noticed on the store makes a reply more likely. Please follow the rules for unsolicited messages where you and the store owner live.</p>
+    </div>
+  </section>
+
   <!-- Upgrade -->
   <section id="paywallView" class="modal hidden">
     <div class="modal-card pay-card">
@@ -447,6 +475,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
   <script src="config.js"></script>
   <script src="detect.js"></script>
+  <script src="messages.js"></script>
   <script src="script.js"></script>
   <script src="account.js"></script>
 </body>
