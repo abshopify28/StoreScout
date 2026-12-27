@@ -398,7 +398,7 @@ function renderChips() {
   const box = $('#chipBox');
   if (!chipCounts) { box.classList.add('hidden'); return; }
   const live = (window.SS_CONFIG || {}).livePlatforms || ['Shopify'];
-  const chip = (kind, name, n, on) => `<button type="button" class="chip${on ? ' on' : ''}" data-kind="${kind}" data-name="${esc(name)}" aria-pressed="${on}">New ${esc(name)} stores <b>${n.toLocaleString()}</b></button>`;
+  const chip = (kind, name, n, on) => `<button type="button" class="chip${on ? ' on' : ''}" data-kind="${kind}" data-name="${esc(name)}" aria-pressed="${on}"><span class="cw">New </span>${esc(name)}<span class="cw"> stores</span> <b>${n.toLocaleString()}</b></button>`;
   const curP = $('#fPlatform').value, curC = $('#fCategory').value;
   const platTotals = {}, catTotals = {};
   if (chipCounts.old) {

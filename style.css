@@ -361,3 +361,60 @@ a.soc:hover { opacity: .85; }
 .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 .chip.on b { color: #e6fff5; }
 .chip:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- Phones and small tablets ---------- */
+@media (max-width: 700px) {
+  body { font-size: 15px; }
+  .topbar { position: static; flex-wrap: wrap; gap: 8px; padding: 10px 14px; }
+  .top-right { width: 100%; justify-content: flex-start; gap: 6px; }
+  .account { justify-content: flex-start; gap: 6px; width: 100%; }
+  .top-right .btn.small, .account .btn.small { padding: 6px 10px; font-size: 13px; }
+  .account .plan { font-size: 12px; }
+  #logoutBtn { margin-left: auto; }
+  .focus-head { flex-wrap: wrap; gap: 8px; }
+  .focus-grid, .filters { grid-template-columns: 1fr; }
+  .chips { gap: 6px; }
+  .chip { padding: 6px 11px; font-size: 13px; }
+  .day-head { flex-wrap: wrap; gap: 8px; }
+  .day { min-width: 92px; }
+  .modal-card, .set-card, .pay-card { padding: 20px 16px; }
+  .modal { padding: 8px; align-items: start; }
+
+  /* each lead becomes a card */
+  .leads-wrap { border: 0; overflow: visible; }
+  .leads-table, .leads-table tbody { display: block; width: 100%; min-width: 0; }
+  .leads-table thead { display: none; }
+  .leads-table tr { display: block; position: relative; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; margin: 0 0 12px; }
+  .leads-table td { display: block; position: relative; padding: 6px 0 6px 100px; border: 0; text-align: left; min-height: 26px; }
+  .leads-table td:empty { display: none; }
+  .leads-table td::before { position: absolute; left: 0; top: 8px; width: 92px; color: var(--muted); font-size: 12px; }
+  .leads-table td:nth-child(1) { position: absolute; top: 10px; right: 12px; display: block; padding: 0; min-height: 0; font-weight: 700; color: var(--muted); }
+  .leads-table td:nth-child(1)::before { content: '#'; position: static; width: auto; margin-right: 2px; }
+  .leads-table td:nth-child(2) { display: block; padding: 0 36px 8px 0; min-height: 0; }
+  .leads-table td:nth-child(2)::before { content: none; }
+  .leads-table td:nth-child(3) { padding-left: 0; }
+  .leads-table td:nth-child(3)::before { content: none; }
+  .leads-table td:nth-child(4)::before { content: 'Country'; }
+  .leads-table td:nth-child(5)::before { content: 'Products'; }
+  .leads-table td:nth-child(6)::before { content: 'Launched'; }
+  .leads-table td:nth-child(7)::before { content: 'Theme'; }
+  .leads-table td:nth-child(8)::before { content: 'WhatsApp'; }
+  .leads-table td:nth-child(9)::before { content: 'Email'; }
+  .leads-table td:nth-child(10)::before { content: 'Social'; }
+  .leads-table td:nth-child(11)::before { content: 'Apps'; }
+  .leads-table td:nth-child(12)::before { content: 'Gaps to pitch'; }
+  .leads-table td:nth-child(13)::before { content: 'Lead status'; }
+  .leads-table td:nth-child(14) { position: absolute; top: 34px; right: 10px; display: block; padding: 0; min-height: 0; }
+  .leads-table td:nth-child(14)::before { content: none; }
+  .leads-table td:nth-child(2)::before, .leads-table td:nth-child(3)::before { position: static; width: auto; }
+  .leads-table td { word-break: break-word; min-width: 0; }
+  .leads-table tr.lock-note { padding: 12px 14px; }
+  .leads-table tr.lock-note td { display: block; padding-left: 0; }
+  .leads-table tr.lock-note td::before { content: none; }
+  .leads-table tr.locked td:nth-child(n+5) { display: none; }
+  .leads-table .num { width: auto; }
+}
+@media (min-width: 701px) and (max-width: 1000px) {
+  .container { padding: 16px 20px; }
+}
+@media (max-width: 700px) { .chip .cw { display: none; } .chips { gap: 6px; } }
