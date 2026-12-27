@@ -288,6 +288,14 @@
         <input id="niche" type="text" placeholder="Leave empty for ALL new stores, or type a niche: skincare, pet, jewelry">
       </label>
       <p id="nicheHint" class="hint small niche-hint"></p>
+      <div id="chipBox" class="chip-box hidden">
+        <h3 class="chip-title">By platform</h3>
+        <div id="platChips" class="chips"></div>
+        <h3 class="chip-title">By category</h3>
+        <div id="catChips" class="chips"></div>
+        <button id="catMore" class="btn ghost small hidden" type="button">Show all categories</button>
+        <p class="hint small">Counts cover all dates. Click one to filter, click again to clear.</p>
+      </div>
       <div class="day-head">
         <span class="day-title">LAUNCH DATE</span>
         <label class="day-pick">or pick a date <input id="dayPicker" type="date"></label>

@@ -377,6 +377,47 @@ function refreshFilterOptions() {
   fillSelect('#fCategory', D.categories, (c) => `${c}${kc[c] ? ` (${kc[c]})` : ''}`);
 }
 
+/* ---------- Platform and category chips (counts for the whole database) ---------- */
+let chipCounts = null, showAllCats = false;
+const CAT_SHOWN = 12;
+
+async function loadFilterCounts() {
+  try {
+    const { data, error } = await window.SS.sb.rpc('store_filter_counts');
+    if (error || !Array.isArray(data)) return;
+    chipCounts = { platform: {}, category: {} };
+    data.forEach((r) => { if (chipCounts[r.kind]) chipCounts[r.kind][r.name] = Number(r.n); });
+    renderChips();
+  } catch { /* chips are optional */ }
+}
+
+function renderChips() {
+  const box = $('#chipBox');
+  if (!chipCounts) { box.classList.add('hidden'); return; }
+  const live = (window.SS_CONFIG || {}).livePlatforms || Object.keys(chipCounts.platform);
+  const chip = (kind, name, n, on) => `<button type="button" class="chip${on ? ' on' : ''}" data-kind="${kind}" data-name="${esc(name)}" aria-pressed="${on}">New ${esc(name)} stores <b>${n.toLocaleString()}</b></button>`;
+  const curP = $('#fPlatform').value, curC = $('#fCategory').value;
+  const plats = live.map((p) => [p, chipCounts.platform[p] || 0]).sort((a, b) => b[1] - a[1]);
+  $('#platChips').innerHTML = plats.map(([p, n]) => chip('platform', p, n, p === curP)).join('');
+  const cats = Object.entries(chipCounts.category).sort((a, b) => b[1] - a[1]);
+  const shown = showAllCats ? cats : cats.filter(([c], i) => i < CAT_SHOWN || c === curC);
+  $('#catChips').innerHTML = shown.map(([c, n]) => chip('category', c, n, c === curC)).join('');
+  $('#catMore').classList.toggle('hidden', cats.length <= CAT_SHOWN);
+  $('#catMore').textContent = showAllCats ? 'Show fewer categories' : 'Show all categories';
+  box.classList.remove('hidden');
+}
+
+$('#chipBox').addEventListener('click', (e) => {
+  const b = e.target.closest('.chip');
+  if (!b) return;
+  const sel = b.dataset.kind === 'platform' ? $('#fPlatform') : $('#fCategory');
+  const want = b.classList.contains('on') ? '' : b.dataset.name;
+  if (want && ![...sel.options].some((o) => o.value === want && !o.disabled)) return;
+  sel.value = want;
+  render();
+});
+$('#catMore').addEventListener('click', () => { showAllCats = !showAllCats; renderChips(); });
+
 /* ---------- Launch date picker ---------- */
 
 let selectedDay = '';   // 'YYYY-MM-DD' in your local time, '' = all dates
@@ -536,6 +577,7 @@ function rowHTML(l, n) {
 
 function render() {
   refreshFilterOptions();
+  renderChips();
   renderDays(filteredLeads(true));
   const rows = filteredLeads();
   const total = allLeads().length;
@@ -629,6 +671,7 @@ async function loadFromSupabase() {
     $('#monthsWrap').classList.add('hidden');
     dayCounts = {};                       // members never get the "All dates" button
     document.querySelector('.day-title').textContent = 'PICK A DATE FOR YOUR LEADS';
+    loadFilterCounts();
     const { data, error } = await sb.rpc('store_day_counts', { tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' });
     if (error) {
       loadError = /Upgrade/i.test(error.message) ? 'Upgrade to see leads.' : `Could not load the dates: ${error.message}`;
@@ -641,6 +684,7 @@ async function loadFromSupabase() {
     $('#dbStatus').textContent = 'Pick a launch date below to see its stores.';
     return;
   }
+  loadFilterCounts();
   const C = window.SS_CONFIG || {};
   const bar = $('#dbBar');
   const pick = $('#dbMonths').value;
