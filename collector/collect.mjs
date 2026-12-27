@@ -121,18 +121,26 @@ const resolver = new dns.promises.Resolver({ timeout: 3000, tries: 1 });
 resolver.setServers(config.dnsServers || ['1.1.1.1', '8.8.8.8', '9.9.9.9', '1.0.0.1']);
 const isShopifyIp = (ip) => ip.startsWith('23.227.38.');
 const isShopifyCname = (c) => /(^|\.)(myshopify\.com|shopify\.com)\.?$/i.test(c);
+const isWixIp = (ip) => ip.startsWith('185.230.63.') || ip === '23.236.62.147';
+const isWixCname = (c) => /(^|\.)wixdns\.net\.?$/i.test(c);
+// Words that suggest a shop; used to pick other new domains (WordPress, Magento, Ecwid...) worth a full check.
+const SHOPPY = new RegExp(BROAD_KEYWORDS.filter((k) => !k.startsWith('%') && k.length >= 4).concat(['shop', 'store']).join('|'), 'i');
 
-async function pointsToShopify(domain) {
-  try {
-    const a = await resolver.resolve4(domain);
-    if (a.some(isShopifyIp)) return true;
-    if (a.length) return false; // points elsewhere (parked or another host)
-  } catch { /* no A record: try www */ }
+// 'shopify' / 'wix' = hosted by that platform (known from DNS).
+// 'maybe' = live domain with a shop-like name; Ecwid, WordPress and Magento have no DNS fingerprint, so these need a page check.
+async function dnsKind(domain) {
+  let a = [];
+  try { a = await resolver.resolve4(domain); } catch { /* no A record: try www */ }
+  if (a.some(isShopifyIp)) return 'shopify';
+  if (a.some(isWixIp)) return 'wix';
+  if (a.length) return SHOPPY.test(domain) ? 'maybe' : null;   // points elsewhere
   try {
     const c = await resolver.resolveCname(`www.${domain}`);
-    if (c.some(isShopifyCname)) return true;
+    if (c.some(isShopifyCname)) return 'shopify';
+    if (c.some(isWixCname)) return 'wix';
+    if (c.length && SHOPPY.test(domain)) return 'maybe';
   } catch { /* ignore */ }
-  return false;
+  return null;
 }
 
 /* ---------------- source 2: certificate logs ---------------- */
@@ -176,6 +184,8 @@ async function fromCertLogs(known, keywords) {
 
 /* ---------------- full store check ---------------- */
 
+const WIX_SHOP = /wixstores|wix-ecommerce|ecom\.wix|wixapps\.net\/(?:stores|ecom)|add to cart|\bcart\b|\bshop\b|\bstore\b|products?\b/i;
+
 async function check(domain, certSeen) {
   const base = `https://${domain}`;
   const [meta, home] = await Promise.all([get(`${base}/meta.json`, { json: true }), get(`${base}/`)]);
@@ -185,6 +195,7 @@ async function check(domain, certSeen) {
   if (l.platform === 'WooCommerce') { l.platform = 'WordPress'; l.woocommerce = true; }  // a WordPress store
   else if (l.platform === 'WordPress') return null;                                      // plain WordPress site, not a store
   if (!KEEP.has(l.platform)) return null;
+  if (l.platform === 'Wix' && !WIX_SHOP.test(home.text)) return null;                   // Wix site that is not selling anything
   Object.assign(l, { certSeen: certSeen || null, firstSeen: Date.now(), checkedAt: Date.now() });
 
   if (l.platform === 'Shopify' && !l.password) {
@@ -339,12 +350,19 @@ if (config.newlyRegistered !== false) {
     for (const dom of list) if (!known.has(dom) && !JUNK_SUFFIX.test(dom)) pending.add(dom);
   }
   const dnsDeadline = Date.now() + (config.dnsMinutes || 15) * 60000;
-  let screened = 0, shopify = 0;
+  let screened = 0, shopify = 0, wix = 0;
+  const maybe = [];
   await pool([...pending], config.dnsConcurrency || 150, async (dom) => {
-    if (await pointsToShopify(dom)) { queue.set(dom, null); shopify++; }
-    if (++screened % 20000 === 0) console.log(`  DNS screened ${screened}/${pending.size} · ${shopify} on Shopify`);
+    const kind = await dnsKind(dom);
+    if (kind === 'shopify') { queue.set(dom, null); shopify++; }
+    else if (kind === 'wix' && KEEP.has('Wix')) { queue.set(dom, null); wix++; }
+    else if (kind === 'maybe') maybe.push(dom);
+    if (++screened % 20000 === 0) console.log(`  DNS screened ${screened}/${pending.size} · ${shopify} Shopify · ${wix} Wix`);
   }, () => Date.now() > dnsDeadline || outOfTime());
-  console.log(`DNS screen: ${screened} domains checked, ${shopify} point to Shopify`);
+  // A limited number of shop-like names, so Ecwid / WordPress / Magento stores can be found too
+  const extra = maybe.slice(0, config.otherPlatformChecks ?? 1500);
+  for (const dom of extra) if (!queue.has(dom)) queue.set(dom, null);
+  console.log(`DNS screen: ${screened} domains checked, ${shopify} Shopify, ${wix} Wix, ${maybe.length} shop-like (checking ${extra.length})`);
 }
 
 // 2) certificate logs (niche keywords from config, or broad list for "all")

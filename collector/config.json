@@ -23,5 +23,6 @@
   "maxChecksPerRun": 4000,
   "concurrency": 20,
   "timeBudgetMinutes": 45,
-  "lookupRegistrationDate": true
+  "lookupRegistrationDate": true,
+  "otherPlatformChecks": 1500
 }
