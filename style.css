@@ -420,7 +420,6 @@ a.soc:hover { opacity: .85; }
 @media (max-width: 700px) { .chip .cw { display: none; } .chips { gap: 6px; } }
 
 /* message helper */
-body.not-owner:not(.msg-open) .msg-btn { display: none; }
 .msg-btn { margin-top: 6px; padding: 4px 10px; border: 1px solid var(--accent); background: var(--accent-soft); color: var(--accent-dark); border-radius: 99px; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
 .msg-btn:hover { background: var(--accent); color: #fff; }
 .msg-card { max-width: 640px; }
@@ -434,3 +433,9 @@ body.not-owner:not(.msg-open) .msg-btn { display: none; }
 .msg-me { margin-bottom: 10px; }
 .msg-me summary { cursor: pointer; font-weight: 600; margin-bottom: 8px; }
 .msg-card input[type="text"], .msg-card textarea { font-weight: 400; }
+.msg-btn.lock { background: #fff4cc; border-color: #e0b72f; color: #6b5200; }
+.msg-btn.lock:hover { background: #ffd23f; color: #3d2f00; }
+.msg-lock { padding: 6px 0 4px; }
+.msg-lock-lead { font-weight: 700; font-size: 17px; margin: 8px 0; }
+.msg-lock p { margin: 0 0 12px; }
+.msg-card.locked .msg-edit { display: none; }

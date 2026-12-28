@@ -430,7 +430,7 @@ $('#chipBox').addEventListener('click', (e) => {
 });
 $('#catMore').addEventListener('click', () => { showAllCats = !showAllCats; renderChips(); });
 
-/* ---------- Message helper (owner first; set messagesForMembers: true in config.js to open it to everyone) ---------- */
+/* ---------- Message helper (full for upgraded users and the owner; trial users see it locked) ---------- */
 let msgLead = null, msgChannel = 'email', msgVariant = 0, msgEdited = false;
 const lsGet = (k) => { try { return localStorage.getItem(k) || ''; } catch { return ''; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch { /* ignore */ } };
@@ -453,6 +453,9 @@ function msgFill() {
 function openMsg(domain) {
   msgLead = allLeads().find((x) => x.domain === domain);
   if (!msgLead) return;
+  document.querySelector('.msg-card').classList.toggle('locked', isTrial());
+  $('#msgLock').classList.toggle('hidden', !isTrial());
+  if (isTrial()) { $('#msgTitle').textContent = 'Message writer'; $('#msgView').classList.remove('hidden'); return; }
   msgChannel = (msgLead.emails || []).length || !D.whatsappLink(msgLead) ? 'email' : 'whatsapp';
   msgVariant = 0;
   $('#msgName').value = lsGet('ss_msg_name');
@@ -463,6 +466,7 @@ function openMsg(domain) {
   $('#msgView').classList.remove('hidden');
 }
 $('#leadsBody').addEventListener('click', (e) => { const b = e.target.closest('[data-msg]'); if (b) openMsg(b.dataset.msg); });
+$('#msgUpgrade').addEventListener('click', () => { $('#msgView').classList.add('hidden'); const u = $('#upgradeBtn'); if (u) u.click(); });
 $('#msgClose').addEventListener('click', () => $('#msgView').classList.add('hidden'));
 $('#msgView').addEventListener('click', (e) => { if (e.target.id === 'msgView') $('#msgView').classList.add('hidden'); });
 document.querySelector('.msg-tabs').addEventListener('click', (e) => {
@@ -612,6 +616,8 @@ function lockedRowHTML(l, n) {
   </tr>`;
 }
 
+const isTrial = () => Boolean(window.SS && window.SS.plan === 'trial');
+
 function rowHTML(l, n) {
   const { ts: lt, src } = D.launchInfo(l);
   const launch = lt ? `${fmtDate(lt)}<div class="sub">${daysAgo(lt)} · ${src}</div>` : '<span class="sub">–</span>';
@@ -641,7 +647,7 @@ function rowHTML(l, n) {
     <td>
       <div class="store-name">${esc(l.name || l.domain)}</div>
       <a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.domain)}</a>
-      <div><button type="button" class="msg-btn" data-msg="${esc(l.domain)}">✉ Write message</button></div>
+      <div><button type="button" class="msg-btn${isTrial() ? ' lock' : ''}" data-msg="${esc(l.domain)}">${isTrial() ? '🔒 Message (Pro)' : '✉ Write message'}</button></div>
       <div class="tags"><span class="${platCls}">${esc(l.platform)}</span>${state}</div>
     </td>
     <td><span class="chip cat">${esc(l.category)}</span></td>
@@ -965,7 +971,6 @@ $('#fAge').addEventListener('change', () => { if ($('#fAge').value !== '0') { se
 
 // Called by account.js once the visitor is allowed in ('open' when accounts are not set up)
 window.startApp = function (mode) {
-  if ((window.SS_CONFIG || {}).messagesForMembers) document.body.classList.add('msg-open');
   appMode = mode;
   const member = mode === 'supabase' && window.SS.plan !== 'owner';
   document.body.classList.toggle('not-owner', member);
