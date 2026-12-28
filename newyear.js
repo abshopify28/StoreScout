@@ -3,7 +3,7 @@
 (function () {
   const START = new Date('2027-01-01T00:00:00+01:00').getTime();
   const END = new Date('2027-01-11T00:00:00+01:00').getTime();
-  let canvas = null, raf = 0, bar = null, flakes = [];
+  let closed = false, canvas = null, raf = 0, bar = null, flakes = [];
 
   const allowed = () => {
     const now = Date.now();
@@ -20,7 +20,7 @@
   }
 
   function start() {
-    if (canvas || sessionStorage.getItem('ss_ny_off')) return;
+    if (canvas || closed) return;
     if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     canvas = document.createElement('canvas');
     canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9998';
@@ -58,9 +58,9 @@
     bar.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#1d1a10;color:#ffe98a;border:1px solid #ffd700;border-radius:999px;padding:8px 14px 8px 18px;font:600 14px Instrument Sans,system-ui,sans-serif;display:flex;gap:10px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.25);max-width:92vw';
     const preview = (window.SS && window.SS.plan === 'owner') && Date.now() < START;
     bar.innerHTML = '<span>✨ Happy New Year 2027 from StoreScout!' + (preview ? ' <em style="opacity:.7;font-weight:400">(preview: only you see this)</em>' : '') + '</span><button type="button" aria-label="Close" style="background:none;border:0;color:#ffe98a;font-size:18px;cursor:pointer;line-height:1">×</button>';
-    bar.querySelector('button').onclick = () => { try { sessionStorage.setItem('ss_ny_off', '1'); } catch (e) {} stop(); };
+    bar.querySelector('button').onclick = () => { closed = true; stop(); };
     document.body.appendChild(bar);
   }
 
-  setInterval(() => { allowed() ? start() : stop(); }, 1500);
+  setInterval(() => { if (allowed()) start(); else { closed = false; stop(); } }, 1500);
 })();
