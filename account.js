@@ -286,9 +286,20 @@
     $('#adminBody').innerHTML = rows.map((p) => {
       const a = accessOf(p);
       const actions = p.is_owner ? '<span class="sub">owner</span>' : `
-        <button class="btn small" data-act="30" data-id="${p.id}">+30 days</button>
-        <button class="btn small" data-act="365" data-id="${p.id}">+1 year</button>
-        <button class="btn small danger" data-act="0" data-id="${p.id}">Remove</button>`;
+        <div class="adm-row">
+          <button class="btn small" data-act="30" data-id="${p.id}">Paid +30 days</button>
+          <button class="btn small" data-act="365" data-id="${p.id}">Paid +1 year</button>
+        </div>
+        <div class="adm-row">
+          <button class="btn small" data-trial="3" data-id="${p.id}">Trial +3 days</button>
+          <button class="btn small" data-trial="7" data-id="${p.id}">Trial +7 days</button>
+        </div>
+        <div class="adm-row">
+          <input class="adm-days" type="number" min="1" max="3650" inputmode="numeric" placeholder="days" aria-label="Days" data-id="${p.id}">
+          <button class="btn small" data-custom="trial" data-id="${p.id}">Add trial</button>
+          <button class="btn small" data-custom="paid" data-id="${p.id}">Add paid</button>
+        </div>
+        <div class="adm-row"><button class="btn small danger" data-act="0" data-id="${p.id}">Remove access</button></div>`;
       return `<tr>
         <td><strong>${esc(p.email)}</strong><div class="sub">joined ${fmt(p.created_at)}</div></td>
         <td><span class="plan ${a.kind}">${esc(a.label)}</span></td>
@@ -301,14 +312,29 @@
   }
 
   $('#adminBody').addEventListener('click', async (e) => {
-    const b = e.target.closest('button[data-act]');
-    if (!b) return;
-    const days = Number(b.dataset.act);
+    const b = e.target.closest('button');
+    if (!b || !b.dataset.id) return;
     const row = adminRows.find((p) => p.id === b.dataset.id);
-    if (days === 0 && !confirm(`Remove access for ${row ? row.email : 'this account'}?`)) return;
+    const who = row ? row.email : 'this account';
+    let call;
+    if (b.dataset.act !== undefined) {
+      const days = Number(b.dataset.act);
+      if (days === 0 && !confirm(`Remove access for ${who}?`)) return;
+      call = () => sb.rpc('admin_set_access', { target: b.dataset.id, add_days: days });
+    } else if (b.dataset.trial) {
+      const days = Number(b.dataset.trial);
+      call = () => sb.rpc('admin_extend_trial', { target: b.dataset.id, add_days: days });
+    } else if (b.dataset.custom) {
+      const box = b.parentElement.querySelector('.adm-days');
+      const days = Math.floor(Number(box.value));
+      if (!(days >= 1 && days <= 3650)) { alert('Type a number of days between 1 and 3650.'); box.focus(); return; }
+      const kind = b.dataset.custom;
+      if (!confirm(`Add ${days} day${days === 1 ? '' : 's'} of ${kind === 'trial' ? 'free trial' : 'paid access'} for ${who}?`)) return;
+      call = () => sb.rpc(kind === 'trial' ? 'admin_extend_trial' : 'admin_set_access', { target: b.dataset.id, add_days: days });
+    } else return;
     b.disabled = true;
-    const { error } = await sb.rpc('admin_set_access', { target: b.dataset.id, add_days: days });
-    if (error) alert(error.message);
+    const { error } = await call();
+    if (error) alert(/admin_extend_trial/.test(error.message) ? 'Run supabase/admin-extend.sql in Supabase first.' : error.message);
     await openAdmin();
   });
 

@@ -745,8 +745,8 @@ async function showTrialStatus(n, day, all) {
   const { data: t } = await sb.rpc('trial_status');
   const pretty = new Date(`${day}T00:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
   if (t && t.plan === 'trial') {
-    const left = Math.max(0, Math.min(t.daily - t.used_today, t.daily * t.days - t.used_total));
-    $('#dbStatus').innerHTML = `<strong>Free trial:</strong> ${t.used_today} of ${t.daily} new leads used today · ${t.used_total} of ${t.daily * t.days} in total · ${left} left today. ${all} stores launched on ${pretty}: ${n} unlocked for you, the rest are locked. Upgrade to unlock all.`;
+    const left = Math.max(0, Math.min(t.daily - t.used_today, t.daily * t.days + (t.bonus || 0) - t.used_total));
+    $('#dbStatus').innerHTML = `<strong>Free trial:</strong> ${t.used_today} of ${t.daily} new leads used today · ${t.used_total} of ${t.daily * t.days + (t.bonus || 0)} in total · ${left} left today. ${all} stores launched on ${pretty}: ${n} unlocked for you, the rest are locked. Upgrade to unlock all.`;
   } else {
     $('#dbStatus').innerHTML = `<strong>${n}</strong> store${n === 1 ? '' : 's'} launched on ${pretty}`;
   }

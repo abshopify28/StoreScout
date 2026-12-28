@@ -439,3 +439,13 @@ a.soc:hover { opacity: .85; }
 .msg-lock-lead { font-weight: 700; font-size: 17px; margin: 8px 0; }
 .msg-lock p { margin: 0 0 12px; }
 .msg-card.locked .msg-edit { display: none; }
+
+/* admin panel actions */
+.adm-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; align-items: center; }
+.adm-days { width: 76px; padding: 5px 8px; font: inherit; font-size: 13px; }
+.admin-actions { min-width: 230px; }
+.admin-card { max-width: 1180px; width: 96vw; }
+.admin-actions { min-width: 330px; }
+.admin-table td { vertical-align: top; }
+.adm-row button { white-space: nowrap; }
+@media (max-width: 700px) { .admin-actions { min-width: 0; } }
