@@ -512,16 +512,26 @@ function firstDay() {
 }
 
 /* Members: the date buttons follow the chosen platform, category and country */
-let lastCountKey = '||', dcToken = 0;
+let lastCountKey = '||', dcToken = 0, dayCountsFailed = false;
 const filterKey = () => [$('#fPlatform').value, $('#fCategory').value, $('#fCountry').value].join('|');
+let countsBusy = false;
 async function refreshDayCounts() {
   if (!dayCounts || !window.SS || !window.SS.sb) return;
   const mine = ++dcToken;
+  countsBusy = true; renderDays([]);                    // show "…" while the new numbers load
   const { data, error } = await window.SS.sb.rpc('store_day_counts', {
     tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
     p_platform: $('#fPlatform').value || null, p_category: $('#fCategory').value || null, p_country: $('#fCountry').value || null,
   });
-  if (mine !== dcToken || error || !Array.isArray(data)) return;   // newer click wins; old database function: keep the old numbers
+  if (mine !== dcToken) return;                          // a newer click is already loading
+  countsBusy = false;
+  if (error || !Array.isArray(data)) {
+    console.error('store_day_counts failed', error);
+    dayCountsFailed = true;
+    renderDays([]);
+    return;
+  }
+  dayCountsFailed = false;
   const fresh = {};
   for (const r of data) fresh[r.day] = Number(r.n);
   dayCounts = fresh;
@@ -540,7 +550,7 @@ function renderDays(baseRows) {
   for (let d = new Date(); d >= start; d.setDate(d.getDate() - 1)) days.push(localDay(d.getTime()));
   const chip = (k, top, bottom, n, cls = '') =>
     `<button type="button" class="day${k === selectedDay ? ' on' : ''}${n ? '' : ' zero'}${cls}" data-day="${k}">
-      <span class="d-top">${top}</span><span class="d-mid">${bottom}</span><span class="d-n">${countsReady ? `${n} store${n === 1 ? '' : 's'}` : '…'}</span></button>`;
+      <span class="d-top">${top}</span><span class="d-mid">${bottom}</span><span class="d-n">${dayCountsFailed ? 'tap to open' : (countsReady && !countsBusy) ? `${n} store${n === 1 ? '' : 's'}` : '…'}</span></button>`;
   const allCount = baseRows.length;
   const hint = '<div class="day on pick-hint"><span class="d-top">Pick</span><span class="d-mid">a date</span><span class="d-n">to see leads</span></div>';
   $('#dayStrip').innerHTML = (dayCounts ? (selectedDay ? '' : hint) : chip('', 'All', 'dates', allCount, ' all')) + days.map((k) => {
@@ -779,7 +789,7 @@ async function loadFromSupabase() {
     dayCounts = {};                       // members never get the "All dates" button
     document.querySelector('.day-title').textContent = 'PICK A DATE FOR YOUR LEADS';
     loadFilterCounts();
-    const { data, error } = await sb.rpc('store_day_counts', { tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' });
+    const { data, error } = await sb.rpc('store_day_counts', { tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC', p_platform: null, p_category: null, p_country: null });
     if (error) {
       loadError = /Upgrade/i.test(error.message) ? 'Upgrade to see leads.' : `Could not load the dates: ${error.message}`;
       $('#dbStatus').textContent = loadError; renderDays([]); return;
@@ -800,19 +810,31 @@ async function loadFromSupabase() {
   dbIndex = { since: C.since || '2026-12-01' };
   $('#dbStatus').textContent = 'Loading stores…';
 
+  const { data: stats0 } = await sb.rpc('store_stats');
+  const guess = stats0 && stats0.total != null ? Math.min(Number(stats0.total), max) : max;
+  const pages = Math.max(1, Math.ceil(guess / 1000));
   const next = {};
-  for (let from = 0; from < max; from += 1000) {
-    let q = sb.from('stores').select('data').order('first_seen', { ascending: false }).range(from, from + 999);
-    if (cutoff) q = q.gte('first_seen', cutoff);
-    const { data, error } = await q;
-    if (error) { $('#dbStatus').textContent = `Could not load stores: ${error.message}`; bar.classList.add('off'); return; }
-    for (const r of data) if (r.data && r.data.domain) next[r.data.domain] = r.data;
-    $('#dbStatus').textContent = `Loading stores… ${Object.keys(next).length}`;
-    if (data.length < 1000) break;
-  }
+  let nextPage = 0, failed = '', finished = 0;
+  const worker = async () => {
+    while (!failed) {
+      const pg = nextPage++;
+      if (pg >= pages) return;
+      let q = sb.from('stores').select('data').order('first_seen', { ascending: false }).order('domain').range(pg * 1000, pg * 1000 + 999);
+      if (cutoff) q = q.gte('first_seen', cutoff);
+      const { data, error } = await q;
+      if (error) { failed = error.message; return; }
+      for (const r of data) if (r.data && r.data.domain) next[r.data.domain] = r.data;
+      finished++;
+      dbLeads = Object.assign({}, next);                       // show stores as they arrive
+      $('#dbStatus').textContent = `Loading stores… ${Object.keys(next).length}`;
+      if (finished === 1 || finished % 3 === 0) render();
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(6, pages) }, worker));
+  if (failed) { $('#dbStatus').textContent = `Could not load stores: ${failed}`; bar.classList.add('off'); return; }
   dbLeads = next;
 
-  const { data: stats } = await sb.rpc('store_stats');
+  const stats = stats0;
   const total = stats && stats.total != null ? stats.total : Object.keys(next).length;
   const updated = stats && stats.updated ? ` · newest added ${new Date(stats.updated).toLocaleString()}` : '';
   const loaded = Object.keys(next).length < total ? ` · showing the newest ${Object.keys(next).length}` : '';
