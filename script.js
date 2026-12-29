@@ -890,8 +890,13 @@ $('#discoverBtn').addEventListener('click', () => startJob(async () => {
   await processDomains(candidates, false);
 }));
 
+const MEMBER_CHECK_MAX = 20;
 $('#checkListBtn').addEventListener('click', () => startJob(async () => {
-  const domains = [...new Set($('#domainList').value.split(/[\n,]+/).map(normalizeDomain).filter(Boolean))];
+  let domains = [...new Set($('#domainList').value.split(/[\n,]+/).map(normalizeDomain).filter(Boolean))];
+  if (document.body.classList.contains('not-owner') && domains.length > MEMBER_CHECK_MAX) {
+    log(`Checking the first ${MEMBER_CHECK_MAX} stores. Paste the rest in a second batch.`, 'warn');
+    domains = domains.slice(0, MEMBER_CHECK_MAX);
+  }
   if (!domains.length) { log('Paste at least one valid domain.', 'warn'); return; }
   domains.forEach((d) => { hidden.delete(d); checked.delete(d); });
   saveHidden();
@@ -982,6 +987,8 @@ window.startApp = function (mode) {
   appMode = mode;
   const member = mode === 'supabase' && window.SS.plan !== 'owner';
   document.body.classList.toggle('not-owner', member);
+  document.body.classList.toggle('no-check', member && (window.SS_CONFIG || {}).checkForMembers === false);
+  $('#checkLimit').textContent = member ? `You can check up to ${MEMBER_CHECK_MAX} stores at a time.` : '';
   if (member) { dayCounts = {}; countsReady = false; document.querySelector('.day-title').textContent = 'PICK A DATE FOR YOUR LEADS'; }
   initSettingsForm();
   updateNicheHint();

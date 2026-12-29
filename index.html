@@ -363,9 +363,9 @@
       </div>
     </section>
 
-    <div class="grid2 owner-only">
-      <!-- Discover -->
-      <section class="card">
+    <div class="grid2" id="toolsGrid">
+      <!-- Discover (owner only) -->
+      <section class="card owner-only">
         <h2><span class="step">1</span> Discover new domains</h2>
         <p class="hint">Searches public SSL certificate logs (crt.sh) for domains that received a certificate recently, then checks each one's platform. New stores on a custom domain usually appear within hours of connecting it.</p>
         <p class="hint small"><strong>Uses the Niche box above.</strong> Empty = searches for all kinds of new stores. With a niche = searches only that niche.</p>
@@ -386,16 +386,17 @@
       </section>
 
       <!-- Paste list -->
-      <section class="card">
-        <h2><span class="step">2</span> Check your own list</h2>
-        <p class="hint">Paste domains or URLs, one per line. Each one is checked and shown with platform, category, country, product count, launch date, theme, apps and contact details.</p>
+      <section class="card" id="checkCard">
+        <h2><span class="step owner-only">2</span> Check a store</h2>
+        <p class="hint">Paste a store link, or several (one per line). Each one is checked and added to the list below with its platform, category, country, product count, launch date, theme, apps and contact details.</p>
         <textarea id="domainList" rows="7" placeholder="example-store.com&#10;https://another-shop.co"></textarea>
-        <button id="checkListBtn" class="btn primary" type="button">Check these domains</button>
+        <button id="checkListBtn" class="btn primary" type="button">Check these stores</button>
+        <p id="checkLimit" class="hint small owner-hide"></p>
       </section>
     </div>
 
     <!-- Progress -->
-    <section id="progressCard" class="card hidden owner-only">
+    <section id="progressCard" class="card hidden">
       <div class="progress-head">
         <span id="progressText">Working…</span>
         <button id="stopBtn" class="btn danger small" type="button">■ Stop</button>

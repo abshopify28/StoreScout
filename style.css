@@ -459,3 +459,8 @@ a.soc:hover { opacity: .85; }
   .land-nav { order: 3; width: 100%; margin: 0; justify-content: center; gap: 2px; }
   .land-nav a { padding: 6px 9px; font-size: 14px; }
 }
+
+/* members see only "Check a store" in the tools row */
+body.not-owner #toolsGrid { grid-template-columns: 1fr; }
+body.no-check #checkCard { display: none; }
+body:not(.not-owner) .owner-hide { display: none; }
