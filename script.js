@@ -91,8 +91,16 @@ async function fetchVia(kind, url, timeout) {
   const onStop = () => ctrl.abort();
   if (job) { if (job.signal.aborted) ctrl.abort(); else job.signal.addEventListener('abort', onStop); }
   try {
-    const res = await fetch(reqUrl, { signal: ctrl.signal });
+    const opts = { signal: ctrl.signal };
+    if (kind === 'own' && window.SS && window.SS.sb) {
+      try { const { data } = await window.SS.sb.auth.getSession(); const tk = data && data.session && data.session.access_token; if (tk) opts.headers = { Authorization: `Bearer ${tk}` }; } catch { /* ignore */ }
+    }
+    const res = await fetch(reqUrl, opts);
     const text = await res.text();
+    if (kind === 'own' && res.headers.get('x-storescout') === '1' && [401, 403, 429, 503].includes(res.status) && /"error"/.test(text)) {
+      let m = {}; try { m = JSON.parse(text); } catch { /* ignore */ }
+      return { ok: false, status: res.status, text: '', reached: false, proxyFailed: false, blocked: m.error || 'blocked', error: m.message || `blocked (${res.status})` };
+    }
     if (kind === 'own' && res.headers.get('x-storescout') === '1') {
       const reached = res.status !== 502;
       return { ok: res.ok, status: res.status, text: reached ? text : '', reached, proxyFailed: false, error: reached ? '' : text };
@@ -112,7 +120,7 @@ async function fetchText(url, { timeout = settings.timeout * 1000 } = {}) {
   if (settings.proxy === 'auto') {
     const pub = Object.keys(PUBLIC_PROXIES);
     if (preferredProxy) pub.sort((a, b) => (a === preferredProxy ? -1 : b === preferredProxy ? 1 : 0));
-    order = (await hasOwnApi()) ? ['own', ...pub] : pub;
+    order = (await hasOwnApi()) ? (appMode === 'supabase' && window.SS && window.SS.plan !== 'owner' ? ['own'] : ['own', ...pub]) : pub;
   } else {
     order = [settings.proxy === 'custom' && !settings.customProxy.includes('{url}') ? 'allorigins' : settings.proxy];
   }
@@ -175,7 +183,7 @@ async function checkStore(domain, certSeen) {
   const base = `https://${domain}`;
   const [metaRes, home] = await Promise.all([fetchText(`${base}/meta.json`), fetchText(`${base}/`)]);
   if (!home.reached || !home.text) {
-    return { status: 'unreachable', error: home.error || `HTTP ${home.status}` };
+    return { status: 'unreachable', error: home.error || `HTTP ${home.status}`, blocked: home.blocked };
   }
 
   let meta = null;
@@ -270,7 +278,7 @@ async function processDomains(items, keepAll) {
       if (stopRequested) return;              // stopped: ignore half-finished checks
       if (r.status === 'unreachable') {
         unreachable++;
-        log(`✗ Couldn't open ${domain} (${r.error})`, 'warn');
+        log(r.blocked ? `✗ ${domain}: ${r.error}` : `✗ Couldn't open ${domain} (${r.error})`, 'warn');
       } else if (r.lead.platform !== 'Other' || keepAll) {
         hits++;
         if (keepAll) r.lead.manual = true;   // stores you pasted always show, whatever the niche
@@ -893,28 +901,22 @@ $('#discoverBtn').addEventListener('click', () => startJob(async () => {
 const MEMBER_CHECK_MAX = 20;      // paid members: stores per batch
 const TRIAL_CHECK_DAILY = 15;    // free trial: stores per day
 const isTrialUser = () => Boolean(window.SS && window.SS.plan === 'trial');
-let chkUid = '';
-async function trialQuotaKey() {
-  if (!chkUid) {
-    try { const { data } = await window.SS.sb.auth.getSession(); chkUid = (data && data.session && data.session.user && data.session.user.id) || 'x'; } catch { chkUid = 'x'; }
-  }
-  return `ss_chk_${chkUid}_${localDay(Date.now())}`;
+async function checkUsage() {
+  try { const { data } = await window.SS.sb.rpc('my_check_usage'); return data || null; } catch { return null; }
 }
-async function trialChecksUsed() { try { return Number(localStorage.getItem(await trialQuotaKey())) || 0; } catch { return 0; } }
 async function showCheckLimit() {
   if (!document.body.classList.contains('not-owner')) { $('#checkLimit').textContent = ''; return; }
   if (isTrialUser()) {
-    const used = Math.min(TRIAL_CHECK_DAILY, await trialChecksUsed());
-    $('#checkLimit').textContent = `Free trial: ${used} of ${TRIAL_CHECK_DAILY} store checks used today. Upgrade for more.`;
+    const u = await checkUsage(), lim = (u && u.limit) || TRIAL_CHECK_DAILY;
+    $('#checkLimit').textContent = `Free trial: ${u ? Math.min(lim, Number(u.used) || 0) : 0} of ${lim} store checks used today. Upgrade for more.`;
   } else $('#checkLimit').textContent = `You can check up to ${MEMBER_CHECK_MAX} stores at a time.`;
 }
 $('#checkListBtn').addEventListener('click', () => startJob(async () => {
   let domains = [...new Set($('#domainList').value.split(/[\n,]+/).map(normalizeDomain).filter(Boolean))];
   if (isTrialUser()) {
-    const left = TRIAL_CHECK_DAILY - (await trialChecksUsed());
-    if (left <= 0) { log(`You have used your ${TRIAL_CHECK_DAILY} free store checks for today. They reset tomorrow, or upgrade for more.`, 'warn'); return; }
-    if (domains.length > left) { log(`Free trial: checking the first ${left} stores (${TRIAL_CHECK_DAILY} a day).`, 'warn'); domains = domains.slice(0, left); }
-    try { localStorage.setItem(await trialQuotaKey(), String((await trialChecksUsed()) + domains.length)); } catch { /* ignore */ }
+    const u = await checkUsage(), lim = (u && u.limit) || TRIAL_CHECK_DAILY, left = lim - (Number(u && u.used) || 0);
+    if (left <= 0) { log(`You have used your ${lim} free store checks for today. They reset tomorrow, or upgrade for more.`, 'warn'); return; }
+    if (domains.length > left) { log(`Free trial: checking the first ${left} stores (${lim} a day).`, 'warn'); domains = domains.slice(0, left); }
   } else if (document.body.classList.contains('not-owner') && domains.length > MEMBER_CHECK_MAX) {
     log(`Checking the first ${MEMBER_CHECK_MAX} stores. Paste the rest in a second batch.`, 'warn');
     domains = domains.slice(0, MEMBER_CHECK_MAX);
