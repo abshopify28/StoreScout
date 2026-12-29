@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spy a Store - StoreScout</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:900px;margin:0 auto;padding:20px}
+form{display:flex;gap:8px}input{flex:1;padding:10px}button{padding:10px 18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.card{border:1px solid #ddd;border-radius:8px;padding:8px}.card img{width:100%;aspect-ratio:1;object-fit:cover}
+</style>
+</head>
+<body>
+<h1>Spy a store</h1>
+<form id="f"><input id="store" placeholder="examplestore.com" required><button>Spy</button></form>
+<div id="out"></div>
+<script>
+const out = document.getElementById("out");
+const el = (tag, text, parent = out) => {
+  const node = document.createElement(tag);
+  if (text) node.textContent = text;
+  parent.appendChild(node);
+  return node;
+};
+function token() {
+  try {
+    const key = Object.keys(localStorage).find(k => /^sb-.*-auth-token$/.test(k));
+    return JSON.parse(localStorage.getItem(key)).access_token;
+  } catch { return ""; }
+}
+function grid(title, items, store, empty) {
+  el("h2", title);
+  if (!items.length) return el("p", empty);
+  const g = el("div"); g.className = "grid";
+  items.forEach((p, i) => {
+    const c = el("div", "", g); c.className = "card";
+    if (p.image) el("img", "", c).src = p.image;
+    const a = el("a", `${i + 1}. ${p.title}`, c);
+    a.href = `https://${store}/products/${encodeURIComponent(p.handle)}`; a.target = "_blank"; a.rel = "noopener";
+    el("div", `Price: ${p.price} | Listed: ${p.listed}`, c);
+  });
+}
+document.getElementById("f").addEventListener("submit", async e => {
+  e.preventDefault();
+  out.textContent = "Checking the store...";
+  try {
+    const res = await fetch("/api/spy?store=" + encodeURIComponent(document.getElementById("store").value.trim()),
+      { headers: { authorization: "Bearer " + token() } });
+    const d = await res.json();
+    out.textContent = "";
+    if (!res.ok) return el("p", d.error);
+    el("p", `${d.productCount} products checked | ${d.newIn30Days} added in the last 30 days | ${d.percentOnSale}% on sale`);
+    if (d.price) el("p", `Price range ${d.price.min} to ${d.price.max}, typical ${d.price.median} (store currency)`);
+    grid("Best sellers (store's own ranking)", d.bestSellers, d.store, "This store's ranking could not be read.");
+    grid("Newest products", d.newProducts, d.store, "Nothing new in 30 days.");
+    el("h2", "How they market");
+    el("p", d.marketingTools.join(", ") || "No common marketing tools detected on the homepage.");
+    const a = el("a", "See their ads in Meta Ad Library");
+    a.href = "https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=ALL&search_type=keyword_unordered&q=" + encodeURIComponent(d.store.replace(/^www\./, "").split(".")[0]);
+    a.target = "_blank"; a.rel = "noopener";
+    el("p", "Sales and revenue are private to each store, so they are not shown.");
+  } catch { out.textContent = "Something went wrong. Try again."; }
+});
+</script>
+</body>
+</html>
