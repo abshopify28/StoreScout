@@ -277,7 +277,9 @@ async function processDomains(items, keepAll) {
         leads[domain] = r.lead;
         saveLeads();
         render();
-        log(`✓ ${domain}: ${r.lead.platform}${r.lead.password ? ' (pre-launch)' : ''} · ${r.lead.category}`, 'ok');
+        const L = r.lead, when = L.launched ? new Date(L.launched).toISOString().slice(0, 10) : 'date unknown';
+        const bits = [L.platform + (L.password ? ' (pre-launch)' : ''), L.category, L.country || 'country unknown', when, L.products != null ? `${L.products} products` : '', L.theme ? `theme ${L.theme}` : '', L.emails.length ? 'email' : '', L.whatsapp ? 'WhatsApp' : ''].filter(Boolean);
+        log(`✓ ${domain}: ${bits.join(' · ')}`, 'ok');
       } else {
         markChecked(domain);
       }
@@ -451,6 +453,7 @@ function msgFill() {
   $('#msgCopy').textContent = 'Copy message';
 }
 function openMsg(domain) {
+  if (!msgVisible()) return;
   msgLead = allLeads().find((x) => x.domain === domain);
   if (!msgLead) return;
   document.querySelector('.msg-card').classList.toggle('locked', isTrial());
@@ -616,7 +619,12 @@ function lockedRowHTML(l, n) {
   </tr>`;
 }
 
+const msgVisible = () => (window.SS && window.SS.plan === 'owner') || (window.SS_CONFIG || {}).messagesForMembers !== false;
 const isTrial = () => Boolean(window.SS && window.SS.plan === 'trial');
+
+const msgBtn = (l) => (msgVisible()
+  ? `<div><button type="button" class="msg-btn${isTrial() ? ' lock' : ''}" data-msg="${esc(l.domain)}">${isTrial() ? '🔒 Message (Pro)' : '✉ Write message'}</button></div>`
+  : '');
 
 function rowHTML(l, n) {
   const { ts: lt, src } = D.launchInfo(l);
@@ -647,7 +655,7 @@ function rowHTML(l, n) {
     <td>
       <div class="store-name">${esc(l.name || l.domain)}</div>
       <a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.domain)}</a>
-      <div><button type="button" class="msg-btn${isTrial() ? ' lock' : ''}" data-msg="${esc(l.domain)}">${isTrial() ? '🔒 Message (Pro)' : '✉ Write message'}</button></div>
+      ${msgBtn(l)}
       <div class="tags"><span class="${platCls}">${esc(l.platform)}</span>${state}</div>
     </td>
     <td><span class="chip cat">${esc(l.category)}</span></td>

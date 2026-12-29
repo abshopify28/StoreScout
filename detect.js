@@ -204,6 +204,9 @@
     return lang ? lang[1].toUpperCase() : '';
   }
 
+  const CURRENCY_COUNTRY = { USD: 'US', GBP: 'GB', CAD: 'CA', AUD: 'AU', NZD: 'NZ', NGN: 'NG', ZAR: 'ZA', INR: 'IN', KES: 'KE', GHS: 'GH', AED: 'AE', SAR: 'SA', SGD: 'SG', MYR: 'MY', PHP: 'PH', JPY: 'JP', BRL: 'BR', MXN: 'MX', SEK: 'SE', NOK: 'NO', DKK: 'DK', PLN: 'PL', CHF: 'CH', TRY: 'TR', EGP: 'EG', PKR: 'PK' };
+  function countryFromCurrency(cur) { return CURRENCY_COUNTRY[cur] || ''; }
+
   function findGaps(l) {
     if (l.password) return ['Not live yet'];
     const cats = new Set((l.apps || []).map((a) => a.cat));
@@ -235,7 +238,7 @@
       title,
       description,
       myshopify: (m && m.myshopify_domain) || (html.match(/Shopify\.shop\s*=\s*["']([a-z0-9-]+\.myshopify\.com)/i) || [])[1] || '',
-      country: (m && m.country) || countryFromHtml(html) || countryFromDomain(domain),
+      country: (m && m.country) || countryFromHtml(html) || countryFromDomain(domain) || countryFromCurrency((m && m.currency) || (html.match(/Shopify\.currency\s*=\s*\{\s*"active"\s*:\s*"([A-Z]{3})"/) || [])[1] || ''),
       city: (m && m.city) || '',
       currency: (m && m.currency) || (html.match(/Shopify\.currency\s*=\s*\{\s*"active"\s*:\s*"([A-Z]{3})"/) || [])[1] || '',
       products: m && Number.isFinite(m.published_products_count) ? m.published_products_count : null,
