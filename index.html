@@ -22,6 +22,11 @@
       <span>StoreScout</span>
       <small>new store finder</small>
     </div>
+    <nav id="landNav" class="land-nav hidden" aria-label="Main">
+      <a href="finder.html">Store Finder</a>
+      <a href="extension.html">Extension</a>
+      <a href="#pricing" data-goto="pricing">Pricing</a>
+    </nav>
     <div class="top-right">
       <button id="navLogin" class="btn ghost small hidden" type="button" data-auth="login">Log in</button>
       <button id="navSignup" class="btn primary small hidden" type="button" data-auth="signup">Start free trial</button>
@@ -91,6 +96,10 @@
           <div><h3>Ways to reach the owner</h3><p>Business email, phone, WhatsApp and Instagram, Facebook, TikTok, X, Pinterest and YouTube links, where the store shows them.</p></div>
           <div><h3>Gaps you can pitch</h3><p>Free theme, no reviews, no tracking pixel and more, so your first message is about something real.</p></div>
           <div><h3>Filters that save time</h3><p>Narrow by launch date, niche, country, category, platform, social network or email.</p></div>
+          <div><h3>Counts that follow your filters</h3><p>Choose a platform or niche and every launch date updates to show how many stores match.</p></div>
+          <div><h3>Works on your phone</h3><p>Each lead becomes a clean card on a small screen, so you can work through the list anywhere.</p></div>
+          <div class="ld-msgfeat"><h3>Ready-to-send messages</h3><p>Open a lead and get a short message written for that store. Copy it, or open it straight in WhatsApp or your email app.</p></div>
+          <div><h3>Free Chrome extension</h3><p>See the platform and domain age of any website you visit. <a href="extension.html">Get the extension</a>.</p></div>
           <div><h3>Track your outreach</h3><p>Mark each lead as New, Contacted, Replied, Won or Skip, and export the list as a CSV.</p></div>
         </div>
         <div class="ld-who"><span>Freelancers</span><span>Web developers</span><span>Marketing agencies</span><span>Store builders</span></div>
@@ -98,7 +107,7 @@
       </div>
     </section>
 
-    <section class="ld-sec ld-price">
+    <section class="ld-sec ld-price" id="pricing">
       <div class="ld-wrap">
         <h2>Try it free, then pay only if it earns its place</h2>
         <div class="ld-plans">
@@ -135,7 +144,7 @@
     <section class="ld-final">
       <div class="ld-wrap">
         <h2>Your next client launched today.</h2>
-        <div class="ld-cta"><a class="ld-btn main" href="#" data-auth="signup">Start free trial</a></div>
+        <div class="ld-cta"><a class="ld-btn main" href="#" data-auth="signup">Start free trial</a><a class="ld-btn" href="extension.html">Get the Chrome extension</a></div>
       </div>
     </section>
     <footer class="ld-foot"><div class="ld-wrap"><span>© 2026 StoreScout. All rights reserved.</span><span>Need help? <a class="support-link hidden" href="#" target="_blank" rel="noopener">Contact support on Telegram</a></span></div><div class="ld-wrap ld-legal"><nav class="legal-links" aria-label="Legal"><a href="terms.html">Terms &amp; Conditions</a><a href="privacy.html">Privacy Policy</a><a href="refund.html">Refund Policy</a></nav></div></footer>
@@ -486,5 +495,15 @@
   <script src="script.js"></script>
   <script src="account.js"></script>
   <script src="newyear.js"></script>
+  <script>
+    (function () {
+      var C = window.SS_CONFIG || {};
+      if (C.messagesForMembers === false) document.querySelectorAll('.ld-msgfeat').forEach(function (e) { e.remove(); });
+      document.addEventListener('click', function (e) {
+        var a = e.target.closest && e.target.closest('[data-goto]'); if (!a) return;
+        e.preventDefault(); var t = document.getElementById(a.dataset.goto); if (t) t.scrollIntoView({ behavior: 'smooth' });
+      });
+    })();
+  </script>
 </body>
 </html>

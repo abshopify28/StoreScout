@@ -88,12 +88,15 @@
   function showLanding() {
     show('#appView', false); show('#paywallView', false); show('#adminView', false);
     show('#accountBox', false); show('#authView', false);
-    show('#landingView', true); show('#navLogin', true); show('#navSignup', true);
+    show('#landingView', true); show('#navLogin', true); show('#navSignup', true); show('#landNav', true);
     document.querySelectorAll('[data-cfg]').forEach((el) => { const v = C[el.dataset.cfg]; if (v != null && v !== '') el.textContent = v; });
+    const q = new URLSearchParams(location.search).get('auth');
+    if (q === 'login' || q === 'signup') { history.replaceState(null, '', location.pathname); showAuth(q); return; }
+    if (location.hash === '#pricing') setTimeout(() => { const p = document.getElementById('pricing'); if (p) p.scrollIntoView(); }, 50);
   }
 
   function showAuth(mode = 'login') {
-    show('#landingView', false); show('#navLogin', false); show('#navSignup', false);
+    show('#landingView', false); show('#navLogin', false); show('#navSignup', false); show('#landNav', false);
     show('#appView', false);
     show('#paywallView', false);
     show('#adminView', false);
@@ -138,7 +141,7 @@
       if ($('#authView').classList.contains('hidden')) showLanding(); // keep the form open if someone is typing
       return;
     }
-    show('#landingView', false); show('#navLogin', false); show('#navSignup', false);
+    show('#landingView', false); show('#navLogin', false); show('#navSignup', false); show('#landNav', false);
     userEmail = session.user.email;
     profile = await loadProfile(session.user.id);
     if (!registering && !(await deviceStillAllowed())) { kickedOut(); return; }

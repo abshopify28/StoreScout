@@ -449,3 +449,13 @@ a.soc:hover { opacity: .85; }
 .admin-table td { vertical-align: top; }
 .adm-row button { white-space: nowrap; }
 @media (max-width: 700px) { .admin-actions { min-width: 0; } }
+
+/* landing menu */
+.land-nav { display: flex; align-items: center; gap: 4px; margin-left: auto; margin-right: 12px; }
+.land-nav.hidden { display: none; }
+.land-nav a { text-decoration: none; color: inherit; font-weight: 600; font-size: 15px; padding: 7px 12px; border-radius: 8px; }
+.land-nav a:hover { background: var(--mint, #e6f5ed); }
+@media (max-width: 700px) {
+  .land-nav { order: 3; width: 100%; margin: 0; justify-content: center; gap: 2px; }
+  .land-nav a { padding: 6px 9px; font-size: 14px; }
+}
