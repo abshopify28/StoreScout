@@ -26,7 +26,7 @@
     canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9998';
     document.body.appendChild(canvas);
     const ctx = canvas.getContext('2d');
-    const size = () => { canvas.width = innerWidth; canvas.height = innerHeight; };
+    const size = () => { if (!canvas) return; canvas.width = innerWidth; canvas.height = innerHeight; };
     size(); addEventListener('resize', size);
     const colors = ['#ffd700', '#ffe98a', '#ffffff', '#ff7ab6', '#7ad7ff', '#b69cff'];
     const count = innerWidth < 700 ? 45 : 90;

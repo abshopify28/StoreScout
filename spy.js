@@ -99,7 +99,11 @@
     if (sig.social.length) how.push(`Active on ${sig.social.join(', ')}.`);
     if (onSale.length) how.push(`${Math.round((onSale.length / Math.max(1, products.length)) * 100)}% of products are shown on sale with a crossed-out price.`);
 
+    const typeText = Object.keys(types).join(' ') + ' ' + products.slice(0, 60).map((p) => (Array.isArray(p.tags) ? p.tags.join(' ') : String(p.tags || ''))).join(' ');
+    const category = D.classifyCategory([m.name, D.titleOf(html), D.metaContent ? D.metaContent(html, 'description') : '', typeText].join(' '), domain);
+    const top = trending[0] || fresh[0] && card(fresh[0]) || null;
     return {
+      category, adCount: paidAds.length, ads: paidAds, emailTools: sig.email, reviewTools: sig.reviews, topProduct: top ? top.title : '',
       domain, name: m.name || D.titleOf(html) || domain, platform, theme: D.detectTheme(html), currency: m.currency || '', country: m.country || D.countryFromDomain(domain),
       hasProducts: products.length > 0, productCount: products.length, capped: products.length >= 500,
       trending, bestSource: handles.length > 0, fresh, newest: newest.slice(0, 8).map((p) => card(p, { added: stamp(p) })), soldOut: soldOut.slice(0, 8).map((p) => card(p)), soldOutCount: soldOut.length,
@@ -147,36 +151,105 @@
     return h;
   }
 
+  /* ---------- the page ---------- */
+  let reports = [];            // stores added to the comparison (max 3)
+  let lastMain = null;
+
   function open() {
     if (!visible()) return;
-    $('#spyView').classList.remove('hidden');
+    $('#spyPage').classList.remove('hidden');
+    document.body.classList.add('spy-open');
     const ok = canSpy();
     $('#spyLock').classList.toggle('hidden', ok);
-    $('#spyBody').classList.toggle('hidden', !ok);
-    if (ok) setTimeout(() => $('#spyInput').focus(), 50);
+    $('#spyForm').classList.toggle('hidden', !ok);
+    if (location.hash !== '#spy') history.pushState(null, '', '#spy');
+    $('#spyPage').scrollTop = 0;
+    if (ok) setTimeout(() => $('#spyInput').focus({ preventScroll: true }), 80);
   }
-  const close = () => $('#spyView').classList.add('hidden');
+  function close() {
+    $('#spyPage').classList.add('hidden');
+    document.body.classList.remove('spy-open');
+    if (location.hash === '#spy') history.pushState(null, '', location.pathname + location.search);
+  }
 
-  async function go() {
-    const raw = $('#spyInput').value.trim();
+  const cell = (v) => `<td>${v}</td>`;
+  function compareTable() {
+    if (reports.length < 2) return '';
+    const row = (label, f) => `<tr><th scope="row">${label}</th>${reports.map((r) => cell(f(r))).join('')}</tr>`;
+    return `<section class="spy-sec"><h3>Compare stores</h3><p class="spy-hint">Side by side, from their public pages.</p>
+      <div class="spy-scroll"><table class="spy-table"><thead><tr><th></th>${reports.map((r) => `<th scope="col"><a href="https://${esc(r.domain)}" target="_blank" rel="noopener noreferrer">${esc(r.name)}</a><span>${esc(r.domain)}<button type="button" class="spy-rm" data-rm="${esc(r.domain)}" aria-label="Remove ${esc(r.domain)}">✕</button></span></th>`).join('')}</tr></thead><tbody>
+      ${row('Platform and theme', (r) => esc(r.platform + (r.theme ? ' · ' + r.theme : '')))}
+      ${row('Products', (r) => `${r.productCount}${r.capped ? '+' : ''}`)}
+      ${row('Typical price', (r) => esc(money(r.price.med, r.currency)))}
+      ${row('Price range', (r) => `${esc(money(r.price.min, r.currency))} to ${esc(money(r.price.max, r.currency))}`)}
+      ${row('On sale', (r) => `${Math.round((r.onSale / Math.max(1, r.productCount)) * 100)}%`)}
+      ${row('Added in 30 days', (r) => r.fresh.length)}
+      ${row('Sold out', (r) => r.soldOutCount)}
+      ${row('Activity level', (r) => esc(r.level))}
+      ${row('Ad channels', (r) => (r.ads.length ? esc(r.ads.join(', ')) : 'None seen'))}
+      ${row('Email tool', (r) => (r.emailTools.length ? esc(r.emailTools.join(', ')) : 'None seen'))}
+      ${row('Reviews tool', (r) => (r.reviewTools.length ? esc(r.reviewTools.join(', ')) : 'None seen'))}
+      ${row('Top product', (r) => esc(r.topProduct || 'Not shared'))}
+      </tbody></table></div></section>`;
+  }
+
+  async function loadSimilar(r) {
+    const box = $('#spySimilar');
+    if (!box) return;
+    if (!r.category || r.category === 'General' || !(window.SS && window.SS.sb)) { box.remove(); return; }
+    try {
+      const { data, error } = await window.SS.sb.rpc('similar_stores', { p_category: r.category, p_exclude: r.domain, p_limit: 8 });
+      if (error || !Array.isArray(data) || !data.length) { box.remove(); return; }
+      box.innerHTML = `<h3>Similar stores to compare</h3><p class="spy-hint">Other ${esc(r.category)} stores from your StoreScout list. Tap Compare to read one and see it next to this store.</p>
+        <div class="spy-sim">${data.map((s) => `<div class="spy-simcard"><b>${esc(s.name)}</b><a href="https://${esc(s.domain)}" target="_blank" rel="noopener noreferrer">${esc(s.domain)}</a><span>${esc(s.country || '')}</span><button type="button" class="btn small" data-cmp="${esc(s.domain)}">Compare</button></div>`).join('')}</div>`;
+    } catch { box.remove(); }
+  }
+
+  function paint() {
+    const out = $('#spyOut');
+    if (!lastMain) { out.innerHTML = ''; return; }
+    out.innerHTML = render(lastMain) + `<section class="spy-sec" id="spySimilar"></section>
+      <section class="spy-sec"><h3>Add another store to compare</h3><div class="spy-form"><input id="spyCmpInput" type="text" placeholder="another-store.com" autocomplete="off" spellcheck="false"><button id="spyCmpGo" class="btn" type="button">Compare</button></div></section>
+      <div id="spyCompare">${compareTable()}</div>`;
+    loadSimilar(lastMain);
+  }
+
+  async function run(raw, asCompare) {
+    const st = $('#spyStatus');
     const domain = typeof normalizeDomain === 'function' ? normalizeDomain(raw) : raw;
-    const out = $('#spyOut'), st = $('#spyStatus');
     if (!domain) { st.textContent = 'Paste a store link first.'; return; }
     if (!canSpy()) { open(); return; }
-    $('#spyGo').disabled = true; out.innerHTML = ''; st.textContent = 'Starting…';
+    if (asCompare && reports.some((x) => x.domain === domain)) { st.textContent = 'That store is already in the comparison.'; return; }
+    document.querySelectorAll('#spyGo, #spyCmpGo, [data-cmp]').forEach((b) => { b.disabled = true; });
+    st.textContent = 'Starting…';
     try {
       const r = await analyze(domain, (t) => { st.textContent = t; });
-      out.innerHTML = render(r); st.textContent = '';
+      if (asCompare && lastMain) {
+        if (reports.length >= 3) reports.shift();
+        if (!reports.some((x) => x.domain === lastMain.domain)) reports.unshift(lastMain);
+        reports.push(r);
+        $('#spyCompare').innerHTML = compareTable();
+        $('#spyCompare').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else { lastMain = r; reports = [r]; paint(); }
+      st.textContent = '';
     } catch (e) { st.textContent = e.message || 'Something went wrong. Try again.'; }
-    $('#spyGo').disabled = false;
+    document.querySelectorAll('#spyGo, #spyCmpGo, [data-cmp]').forEach((b) => { b.disabled = false; });
   }
 
   document.addEventListener('click', (e) => {
-    if (e.target.closest('#spyBtn')) open();
-    else if (e.target.closest('#spyClose') || e.target.id === 'spyView') close();
-    else if (e.target.closest('#spyGo')) go();
-    else if (e.target.closest('#spyUpgrade')) { close(); const u = $('#upgradeBtn'); if (u) u.click(); }
+    const t = e.target;
+    if (t.closest('#spyBtn')) open();
+    else if (t.closest('#spyBack')) close();
+    else if (t.closest('#spyGo')) run($('#spyInput').value, false);
+    else if (t.closest('#spyCmpGo')) { run($('#spyCmpInput').value, true); }
+    else if (t.closest('[data-cmp]')) run(t.closest('[data-cmp]').dataset.cmp, true);
+    else if (t.closest('[data-rm]')) { const d = t.closest('[data-rm]').dataset.rm; reports = reports.filter((x) => x.domain !== d); $('#spyCompare').innerHTML = compareTable(); }
+    else if (t.closest('.spy-upgrade')) { const u = $('#upgradeBtn'); if (u) u.click(); }
   });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'spyInput') go(); if (e.key === 'Escape') close(); });
-  setInterval(() => { const b = $('#spyBtn'); if (b) b.classList.toggle('hidden', !(window.SS && window.SS.plan) || !visible()); }, 1000);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target.id === 'spyInput') run(e.target.value, false);
+    if (e.key === 'Enter' && e.target.id === 'spyCmpInput') run(e.target.value, true);
+  });
+  addEventListener('popstate', () => { if (location.hash === '#spy') open(); else if (!$('#spyPage').classList.contains('hidden')) { $('#spyPage').classList.add('hidden'); document.body.classList.remove('spy-open'); } });
+  setInterval(() => { const b = $('#spyBtn'); if (b) b.classList.toggle('hidden', !(window.SS && window.SS.plan) || !visible()); if (location.hash === '#spy' && window.SS && window.SS.plan && $('#spyPage').classList.contains('hidden')) open(); }, 1000);
 })();
