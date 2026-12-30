@@ -24,7 +24,8 @@ export async function onRequest({ request, env }) {
   try { target = new URL(u.searchParams.get('url') || ''); } catch { return new Response('Bad url', { status: 400, headers: base }); }
   if (!/^https?:$/.test(target.protocol)) return new Response('Bad protocol', { status: 400, headers: base });
   if (isPrivateHost(target.hostname)) return new Response('Host not allowed', { status: 403, headers: base });
-  if (!ALLOWED_HOSTS.has(target.hostname) && !ALLOWED_PATHS.has(target.pathname)) {
+  const spyProduct = u.searchParams.get('tool') === 'spy' && /^\/products\/[A-Za-z0-9_.%-]{1,150}$/.test(target.pathname);
+  if (!ALLOWED_HOSTS.has(target.hostname) && !ALLOWED_PATHS.has(target.pathname) && !spyProduct) {
     return new Response('Path not allowed', { status: 403, headers: base });
   }
 

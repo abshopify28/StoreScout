@@ -553,3 +553,13 @@ body.spy-open { overflow: hidden; }
 .spy-cta h2 { color: #fff; margin: 0 0 8px; }
 .spy-cta p { color: #cfe3da; max-width: 36em; margin: 0 auto 18px; }
 @media (max-width: 700px) { .spy-tab { font-size: 14px; padding: 9px 6px; } }
+
+.spy-demand b small { font-size: 14px; font-weight: 600; color: var(--muted, #5b6b64); }
+.spy-bar2 { display: block; height: 7px; border-radius: 99px; background: #e3ebe7; margin-top: 8px; overflow: hidden; }
+.spy-bar2 u { display: block; height: 100%; background: linear-gradient(90deg, #12a06b, #ffcf33); border-radius: 99px; }
+
+.spy-badge { display: inline-block; vertical-align: middle; background: #fff7dd; border: 1px solid #f0d77a; color: #7a5b00; border-radius: 999px; padding: 1px 10px; font-size: 12px; font-weight: 800; margin-left: 6px; }
+.spy-stat.big { background: #0e2a22; border-color: #0e2a22; }
+.spy-stat.big b { color: #ffe27a; font-size: 26px; }
+.spy-stat.big span { color: #cfe3da; }
+.spy-est .spy-grid { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }

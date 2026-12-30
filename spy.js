@@ -17,6 +17,15 @@
     try { if (cur && /^[A-Z]{3}$/.test(cur)) return new Intl.NumberFormat(undefined, { style: 'currency', currency: cur, maximumFractionDigits: n % 1 ? 2 : 0 }).format(n); } catch { /* fall through */ }
     return (cur ? cur + ' ' : '') + (n % 1 ? n.toFixed(2) : n);
   }
+  function compact(n, cur) {
+    if (!isFinite(n)) return '';
+    const a = Math.abs(n);
+    const v = a >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M' : a >= 1e4 ? Math.round(n / 1e3) + 'K' : a >= 1e3 ? (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'K' : String(Math.round(n));
+    let sym = '';
+    try { if (cur && /^[A-Z]{3}$/.test(cur)) sym = new Intl.NumberFormat(undefined, { style: 'currency', currency: cur, maximumFractionDigits: 0 }).format(0).replace(/[0-9.,\s]/g, ''); } catch { sym = ''; }
+    return (sym || (cur ? cur + ' ' : '')) + v;
+  }
+  const rnd = (n) => { const a = Math.abs(n); const step = a >= 1000 ? 100 : a >= 100 ? 10 : 1; return Math.round(n / step) * step; };
   const ago = (ts) => { const d = Math.floor((Date.now() - ts) / DAY); return d < 1 ? 'today' : d === 1 ? 'yesterday' : d < 60 ? `${d} days ago` : `${Math.round(d / 30)} months ago`; };
 
   async function analyze(domain, say) {
@@ -59,6 +68,24 @@
     const types = {}; products.forEach((p) => { if (p.product_type) types[p.product_type] = (types[p.product_type] || 0) + 1; });
     const topTypes = Object.entries(types).sort((a, b) => b[1] - a[1]).slice(0, 5);
 
+    // sales estimate: customer reviews on the top products, scaled by how many buyers usually leave one
+    const estSet = (trending.length ? trending.slice(0, 5) : fresh.slice(0, 5).map((p) => card(p))).filter((p) => p.price > 0);
+    const reviewPages = await Promise.all(estSet.map((p) => get(`${base}/products/${encodeURIComponent(p.handle)}`).then((x) => x.text || '').catch(() => '')));
+    let reviewsTotal = 0, ordersLow = 0, ordersHigh = 0, revLow = 0, revHigh = 0, monLow = 0, monHigh = 0, monRevLow = 0, monRevHigh = 0, counted = 0;
+    estSet.forEach((p, i) => {
+      const t = reviewPages[i];
+      const found = [...t.matchAll(/"(?:reviewCount|ratingCount)"\s*:\s*"?(\d{1,6})"?/g)].map((x) => Number(x[1])).concat([...t.matchAll(/data-number-of-reviews=["'](\d{1,6})["']/g)].map((x) => Number(x[1])));
+      const n = found.length ? Math.max(...found) : 0;
+      if (!n) return;
+      counted++; reviewsTotal += n;
+      const lo = n / 0.05, hi = n / 0.02;                              // 2% to 5% of buyers leave a review
+      ordersLow += lo; ordersHigh += hi; revLow += lo * p.price; revHigh += hi * p.price;
+      const pr = byHandle[p.handle]; const since = pr ? stamp(pr) : 0;
+      const months = Math.max(1, (now - (since || now)) / (30 * DAY));
+      monLow += lo / months; monHigh += hi / months; monRevLow += (lo * p.price) / months; monRevHigh += (hi * p.price) / months;
+    });
+    const estimate = counted ? { reviews: reviewsTotal, products: counted, ordersLow, ordersHigh, revLow, revHigh, monLow, monHigh, monRevLow, monRevHigh } : null;
+
     // marketing signals
     const apps = D.detectApps(html);
     const has = (re) => re.test(html);
@@ -82,6 +109,7 @@
     score += Math.min(3, perMonth / 5); score += Math.min(3, soldOut.length / Math.max(3, products.length * 0.05));
     score += Math.min(2, paidAds.length); score += Math.min(1, (sig.email.length + sig.reviews.length) / 2); score += handles.length ? 1 : 0;
     const level = score >= 7 ? 'High' : score >= 4 ? 'Medium' : 'Low';
+    const demand = Math.round(Math.max(5, Math.min(100, score * 10)));
 
     const how = [];
     if (paidAds.length) how.push(`Ad tracking is installed for ${paidAds.join(', ')}. Stores that install these usually run, or plan to run, paid ads there.`);
@@ -103,12 +131,12 @@
     const category = D.classifyCategory([m.name, D.titleOf(html), D.metaContent ? D.metaContent(html, 'description') : '', typeText].join(' '), domain);
     const top = trending[0] || fresh[0] && card(fresh[0]) || null;
     return {
-      category, adCount: paidAds.length, ads: paidAds, emailTools: sig.email, reviewTools: sig.reviews, topProduct: top ? top.title : '',
+      estimate, category, adCount: paidAds.length, ads: paidAds, emailTools: sig.email, reviewTools: sig.reviews, topProduct: top ? top.title : '',
       domain, name: m.name || D.titleOf(html) || domain, platform, theme: D.detectTheme(html), currency: m.currency || '', country: m.country || D.countryFromDomain(domain),
       hasProducts: products.length > 0, productCount: products.length, capped: products.length >= 500,
       trending, bestSource: handles.length > 0, fresh, newest: newest.slice(0, 8).map((p) => card(p, { added: stamp(p) })), soldOut: soldOut.slice(0, 8).map((p) => card(p)), soldOutCount: soldOut.length,
       price: { min: prices.length ? Math.min(...prices) : 0, max: prices.length ? Math.max(...prices) : 0, med: median(prices) }, onSale: onSale.length, topTypes,
-      apps, how, level, score, perMonth, lastAdded: newest[0] ? stamp(newest[0]) : 0, password: /\/password|enter using password/i.test(html) && html.length < 20000,
+      apps, how, level, score, demand, perMonth, lastAdded: newest[0] ? stamp(newest[0]) : 0, password: /\/password|enter using password/i.test(html) && html.length < 20000,
     };
   }
 
@@ -129,12 +157,24 @@
     if (!r.hasProducts) {
       h += `<p class="spy-warn">${r.platform === 'Shopify' ? 'This store does not share its product list.' : 'Product details are only available for Shopify stores.'} Here is what we could see on the home page.</p>`;
     } else {
+      if (r.estimate) {
+        const e = r.estimate;
+        h += `<section class="spy-sec spy-est"><h3>Estimated sales <span class="spy-badge">Estimate</span></h3>
+          <div class="spy-grid">
+          <div class="spy-stat big"><b>${esc(compact(e.monRevLow, r.currency))} to ${esc(compact(e.monRevHigh, r.currency))}</b><span>per month, from the top ${e.products} product${e.products === 1 ? '' : 's'}</span></div>
+          <div class="spy-stat big"><b>${rnd(e.monLow).toLocaleString()} to ${rnd(e.monHigh).toLocaleString()}</b><span>orders per month, top products</span></div>
+          <div class="spy-stat"><b>${esc(compact(e.revLow, r.currency))} to ${esc(compact(e.revHigh, r.currency))}</b><span>since launch, top products</span></div>
+          <div class="spy-stat"><b>${e.reviews.toLocaleString()}</b><span>customer reviews found</span></div></div>
+          <p class="spy-fine"><b>How this is worked out:</b> Shopify does not share revenue, so this is an estimate, not a bank statement. We count the customer reviews on the store's top products. Roughly 2% to 5% of buyers leave a review, so each review points to about 20 to 50 orders. We multiply by the product price and divide by how long the product has been on sale. Real sales of the whole store are usually higher, because we only count the top products.</p></section>`;
+      } else {
+        h += `<section class="spy-sec spy-est"><h3>Estimated sales <span class="spy-badge">Estimate</span></h3><p class="spy-fine">This store does not show enough customer reviews on its top products for a reliable estimate. Use the activity level, sold-out products and new launches below instead.</p></section>`;
+      }
       h += sec('How much are they selling?', `<div class="spy-grid">
-        <div class="spy-stat"><b>${esc(r.level)}</b><span>Activity level (our rating)</span></div>
-        <div class="spy-stat"><b>${r.soldOutCount}</b><span>products sold out</span></div>
+        <div class="spy-stat spy-demand"><b>${r.demand}<small>/100</small></b><span>Demand score: ${esc(r.level)}</span><i class="spy-bar2"><u style="width:${r.demand}%"></u></i></div>
+        <div class="spy-stat"><b>${r.soldOutCount}</b><span>products sold out (${Math.round((r.soldOutCount / Math.max(1, r.productCount)) * 100)}% of the shop)</span></div>
         <div class="spy-stat"><b>${r.fresh.length}</b><span>products added in 30 days</span></div>
         <div class="spy-stat"><b>${r.productCount}${r.capped ? '+' : ''}</b><span>products in total</span></div></div>
-        <p class="spy-fine">Shopify keeps every store's revenue private, so nobody can read exact sales from outside. These are real signals that point to how busy the store is: sold-out products, how often new products are added, and the marketing tools running. Last product added: ${r.lastAdded ? ago(r.lastAdded) : 'unknown'}.</p>`);
+        <p class="spy-fine">Shopify keeps every store's revenue private, so nobody can read exact sales from outside. The demand score out of 100 is our own rating, built from these real signals: sold-out products, how often new products are added, and the marketing tools running. Last product added: ${r.lastAdded ? ago(r.lastAdded) : 'unknown'}.</p>`);
       h += sec('Trending products', r.trending.length ? `<div class="spy-prods">${r.trending.map((p) => productCard(p, r)).join('')}</div>` : '<p class="spy-fine">This store does not share its best-selling order. See the newest and sold-out products below instead.</p>',
         r.trending.length ? 'In the order the store itself ranks them by best selling.' : '');
       if (r.soldOut.length) h += sec('Sold-out products', `<div class="spy-prods">${r.soldOut.map((p) => productCard(p, r, 'Sold out')).join('')}</div>`, 'Products that ran out are often the ones customers wanted most.');
@@ -289,10 +329,10 @@
       ${row('On sale', (r) => `${Math.round((r.onSale / Math.max(1, r.productCount)) * 100)}%`)}
       ${row('Added in 30 days', (r) => r.fresh.length)}
       ${row('Sold out', (r) => r.soldOutCount)}
-      ${row('Activity level', (r) => esc(r.level))}
-      ${row('Ad channels', (r) => (r.ads.length ? esc(r.ads.join(', ')) : 'None seen'))}
-      ${row('Email tool', (r) => (r.emailTools.length ? esc(r.emailTools.join(', ')) : 'None seen'))}
-      ${row('Reviews tool', (r) => (r.reviewTools.length ? esc(r.reviewTools.join(', ')) : 'None seen'))}
+      ${row('Demand score', (r) => `${r.demand}/100 (${esc(r.level)})`)}
+      ${row('Ad channels', (r) => (r.ads.length ? esc(r.ads.join(', ')) : 'Not seen on home page'))}
+      ${row('Email tool', (r) => (r.emailTools.length ? esc(r.emailTools.join(', ')) : 'Not seen on home page'))}
+      ${row('Reviews tool', (r) => (r.reviewTools.length ? esc(r.reviewTools.join(', ')) : 'Not seen on home page'))}
       ${row('Top product', (r) => esc(r.topProduct || 'Not shared'))}
       </tbody></table></div></section>`;
   }
