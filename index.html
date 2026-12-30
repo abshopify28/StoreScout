@@ -24,6 +24,7 @@
     </div>
     <nav id="landNav" class="land-nav hidden" aria-label="Main">
       <a href="finder.html">Store Finder</a>
+      <a href="spy.html">Spy on Stores</a>
       <a href="extension.html">Extension</a>
       <a href="#pricing" data-goto="pricing">Pricing</a>
     </nav>
@@ -35,6 +36,7 @@
         <span id="accPlan" class="plan"></span>
         <span id="accEmail" class="acc-email"></span>
         <button id="upgradeBtn" class="btn primary small hidden" type="button">Upgrade</button>
+        <button id="spyBtn" class="btn small hidden" type="button">🕵 Spy on a store</button>
         <button id="settingsBtn" class="btn small" type="button">⚙ Settings</button>
         <button id="adminBtn" class="btn small hidden" type="button">Admin</button>
         <button id="logoutBtn" class="btn ghost small" type="button">Log out</button>
@@ -490,12 +492,31 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+
+  <!-- Spy on a store -->
+  <div id="spyView" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="spyTitle">
+    <div class="modal-card spy-card">
+      <button id="spyClose" class="modal-x" type="button" aria-label="Close">✕</button>
+      <h2 id="spyTitle">🕵 Spy on a store</h2>
+      <div id="spyLock" class="hidden">
+        <p>Spy on a store is for upgraded users. See the best-selling products of any Shopify store, what it just added, and how it gets its sales.</p>
+        <button id="spyUpgrade" class="btn primary" type="button">Upgrade to unlock</button>
+      </div>
+      <div id="spyBody">
+        <p class="spy-hint">Paste any Shopify store link. We read its public pages and show what it sells and how it gets sales.</p>
+        <div class="spy-form"><input id="spyInput" type="text" placeholder="example-store.com" autocomplete="off" spellcheck="false"><button id="spyGo" class="btn primary" type="button">Spy</button></div>
+        <p id="spyStatus" class="spy-fine" aria-live="polite"></p>
+        <div id="spyOut"></div>
+      </div>
+    </div>
+  </div>
   <script src="config.js"></script>
   <script src="detect.js"></script>
   <script src="messages.js"></script>
   <script src="script.js"></script>
   <script src="account.js"></script>
   <script src="newyear.js"></script>
+  <script src="spy.js"></script>
   <script>
     (function () {
       var C = window.SS_CONFIG || {};

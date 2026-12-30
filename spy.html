@@ -1,67 +1,57 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Spy a Store - StoreScout</title>
-<style>
-body{font-family:system-ui,sans-serif;max-width:900px;margin:0 auto;padding:20px}
-form{display:flex;gap:8px}input{flex:1;padding:10px}button{padding:10px 18px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
-.card{border:1px solid #ddd;border-radius:8px;padding:8px}.card img{width:100%;aspect-ratio:1;object-fit:cover}
-</style>
-</head>
-<body>
-<h1>Spy a store</h1>
-<form id="f"><input id="store" placeholder="examplestore.com" required><button>Spy</button></form>
-<div id="out"></div>
-<script>
-const out = document.getElementById("out");
-const el = (tag, text, parent = out) => {
-  const node = document.createElement(tag);
-  if (text) node.textContent = text;
-  parent.appendChild(node);
-  return node;
-};
-function token() {
-  try {
-    const key = Object.keys(localStorage).find(k => /^sb-.*-auth-token$/.test(k));
-    return JSON.parse(localStorage.getItem(key)).access_token;
-  } catch { return ""; }
-}
-function grid(title, items, store, empty) {
-  el("h2", title);
-  if (!items.length) return el("p", empty);
-  const g = el("div"); g.className = "grid";
-  items.forEach((p, i) => {
-    const c = el("div", "", g); c.className = "card";
-    if (p.image) el("img", "", c).src = p.image;
-    const a = el("a", `${i + 1}. ${p.title}`, c);
-    a.href = `https://${store}/products/${encodeURIComponent(p.handle)}`; a.target = "_blank"; a.rel = "noopener";
-    el("div", `Price: ${p.price} | Listed: ${p.listed}`, c);
-  });
-}
-document.getElementById("f").addEventListener("submit", async e => {
-  e.preventDefault();
-  out.textContent = "Checking the store...";
-  try {
-    const res = await fetch("/api/spy?store=" + encodeURIComponent(document.getElementById("store").value.trim()),
-      { headers: { authorization: "Bearer " + token() } });
-    const d = await res.json();
-    out.textContent = "";
-    if (!res.ok) return el("p", d.error);
-    el("p", `${d.productCount} products checked | ${d.newIn30Days} added in the last 30 days | ${d.percentOnSale}% on sale`);
-    if (d.price) el("p", `Price range ${d.price.min} to ${d.price.max}, typical ${d.price.median} (store currency)`);
-    grid("Best sellers (store's own ranking)", d.bestSellers, d.store, "This store's ranking could not be read.");
-    grid("Newest products", d.newProducts, d.store, "Nothing new in 30 days.");
-    el("h2", "How they market");
-    el("p", d.marketingTools.join(", ") || "No common marketing tools detected on the homepage.");
-    const a = el("a", "See their ads in Meta Ad Library");
-    a.href = "https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=ALL&search_type=keyword_unordered&q=" + encodeURIComponent(d.store.replace(/^www\./, "").split(".")[0]);
-    a.target = "_blank"; a.rel = "noopener";
-    el("p", "Sales and revenue are private to each store, so they are not shown.");
-  } catch { out.textContent = "Something went wrong. Try again."; }
-});
-</script>
-</body>
-</html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spy on Stores - StoreScout</title><meta name="description" content="See what any Shopify store sells, its best-selling products and how it gets sales.">
+<link rel="icon" href="favicon.ico"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="legal.css"><link rel="stylesheet" href="pages.css"></head><body class="pg">
+<header class="pg-nav"><div class="pg-wrap">
+<a class="pg-brand" href="./"><img src="logo.png" alt="" width="34" height="34">StoreScout</a>
+<nav class="pg-links" aria-label="Main">
+<a href="finder.html">Store Finder</a>
+<a href="spy.html" class="on">Spy on Stores</a>
+<a href="extension.html">Extension</a>
+<a href="./#pricing">Pricing</a>
+<a href="./?auth=login">Log in</a>
+<a class="cta" href="./?auth=signup">Start free trial</a>
+</nav></div></header>
+<main>
+<section class="pg-hero"><div class="pg-wrap">
+<div>
+<h1>See what other stores sell, <em>and how they sell it.</em></h1>
+<p class="pg-lead">Paste any Shopify store link. StoreScout shows its best-selling products, what it just added, what sold out, and the marketing tools behind its sales.</p>
+<div class="pg-cta"><a class="pg-btn main" href="./?auth=signup">Start free trial</a><a class="pg-btn" href="./#pricing">See pricing</a></div>
+<p class="pg-fine">Spy on a store is included with full access ($25 for 30 days).</p>
+</div>
+<div class="pg-card pg-sample" aria-label="Example of a report">
+<h3>What a report shows</h3>
+<div class="row"><span>Trending products</span><b>Ranked by best selling</b></div>
+<div class="row"><span>Sold-out products</span><b>What customers wanted most</b></div>
+<div class="row"><span>Newest products</span><b>What they are testing now</b></div>
+<div class="row"><span>Prices and offers</span><b>Range, typical price, % on sale</b></div>
+<div class="row"><span>How they get sales</span><b>Ads, email, reviews, upsells</b></div>
+</div>
+</div></section>
+
+<section class="pg-sec"><div class="pg-wrap">
+<h2>Learn from stores that already sell</h2>
+<p class="pg-intro">Before you pick products or plan your ads, look at what is working for other stores. It takes a minute, and everything comes from their public pages.</p>
+<div class="pg-grid">
+<div class="pg-card"><span class="n">1</span><h3>Paste a store link</h3><p>Any Shopify store. Competitors, stores you admire, or a lead you want to help.</p></div>
+<div class="pg-card"><span class="n">2</span><h3>Read the report</h3><p>See the trending products with prices and discounts, plus new and sold-out items.</p></div>
+<div class="pg-card"><span class="n">3</span><h3>Copy what works</h3><p>Spot the ad channels, email tools and offers behind their sales, then use the ideas for your own store or your clients.</p></div>
+</div></div></section>
+
+<section class="pg-sec pg-band"><div class="pg-wrap">
+<h2>An honest note about sales numbers</h2>
+<p class="pg-intro">Shopify keeps every store's revenue private, so no tool can show exact sales from outside. StoreScout does not guess a dollar figure. It shows real signals instead: how many products sold out, how often new products appear, and which marketing tools run. Together they tell you how busy a store is.</p>
+</div></section>
+
+<section class="pg-sec"><div class="pg-wrap pg-faq">
+<h2>Questions</h2>
+<details><summary>Which stores can I check?</summary><p>Shopify stores give the full report. Other platforms show only what is on the home page.</p></details>
+<details><summary>Who can use it?</summary><p>Users with full access. Free trial users can see the button but need to upgrade to use it.</p></details>
+<details><summary>Does the store know I looked?</summary><p>No. We read the same public pages any visitor can open.</p></details>
+</div></section>
+
+<section class="pg-final"><div class="pg-wrap"><h2>Find out what sells before you build.</h2><a class="pg-btn main" href="./?auth=signup">Start free trial</a></div></section>
+</main>
+<footer class="pg-foot"><div class="pg-wrap"><span>© 2026 StoreScout. All rights reserved.</span><nav class="legal-links" aria-label="Legal"><a href="terms.html">Terms &amp; Conditions</a><a href="privacy.html">Privacy Policy</a><a href="refund.html">Refund Policy</a></nav></div></footer></body></html>

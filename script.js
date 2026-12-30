@@ -78,9 +78,9 @@ async function hasOwnApi() {
   return ownApi;
 }
 
-async function fetchVia(kind, url, timeout) {
+async function fetchVia(kind, url, timeout, tool) {
   let reqUrl;
-  if (kind === 'own') reqUrl = `api/fetch?url=${encodeURIComponent(url)}`;
+  if (kind === 'own') reqUrl = `api/fetch?url=${encodeURIComponent(url)}${tool ? '&tool=' + tool : ''}`;
   else if (kind === 'custom') reqUrl = settings.customProxy.replace('{url}', encodeURIComponent(url));
   else if (kind === 'none') reqUrl = url;
   else reqUrl = PUBLIC_PROXIES[kind](url);
@@ -115,7 +115,7 @@ async function fetchVia(kind, url, timeout) {
   }
 }
 
-async function fetchText(url, { timeout = settings.timeout * 1000 } = {}) {
+async function fetchText(url, { timeout = settings.timeout * 1000, tool = '' } = {}) {
   let order;
   if (settings.proxy === 'auto') {
     const pub = Object.keys(PUBLIC_PROXIES);
@@ -127,7 +127,7 @@ async function fetchText(url, { timeout = settings.timeout * 1000 } = {}) {
   const errors = [];
   for (const kind of order) {
     if (stopRequested) break;
-    const r = await fetchVia(kind, url, timeout);
+    const r = await fetchVia(kind, url, timeout, tool);
     if (!r.proxyFailed) {
       if (kind in PUBLIC_PROXIES) preferredProxy = kind;
       return r;

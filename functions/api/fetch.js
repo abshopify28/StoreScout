@@ -4,6 +4,7 @@
 
 const ALLOWED_PATHS = new Set([
   '/', '/meta.json', '/products.json',
+  '/collections/all', '/policies/shipping-policy',
   '/pages/contact', '/pages/contact-us', '/contact', '/contact-us',
   '/policies/contact-information', '/policies/privacy-policy',
 ]);
@@ -45,6 +46,7 @@ export async function onRequest({ request, env }) {
     });
     const c = cr.ok ? await cr.json().catch(() => null) : null;
     if (!c) return jsonRes({ error: 'server', message: 'Could not verify your plan. Try again.' }, 503, base);
+    if (u.searchParams.get('tool') === 'spy' && c.plan !== 'owner' && c.plan !== 'pro') return jsonRes({ error: 'plan', message: 'Spy on a store is for upgraded users.' }, 403, base);
     if (c.plan === 'none') return jsonRes({ error: 'plan', message: 'Your access has ended. Upgrade to continue.' }, 403, base);
     if (target.hostname === 'crt.sh') { if (c.plan !== 'owner') return jsonRes({ error: 'owner', message: 'Not allowed.' }, 403, base); }   // crt.sh discovery is for the owner only
     else if (isTool && !c.ok) return jsonRes({ error: 'quota', message: `You have used your ${c.limit || 15} free store checks for today.`, used: c.used, limit: c.limit }, 429, base);
