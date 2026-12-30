@@ -151,6 +151,106 @@
     return h;
   }
 
+
+  /* ---------- Find winning products (reads recent stores of one niche) ---------- */
+  async function scanStore(domain) {
+    const base = `https://${domain}`;
+    const [p1, best, meta] = await Promise.all([
+      get(`${base}/products.json?limit=250&page=1`), get(`${base}/collections/all?sort_by=best-selling`), get(`${base}/meta.json`),
+    ]);
+    const products = (parse(p1.text) || {}).products || [];
+    if (!products.length) return null;
+    const m = parse(meta.text) || {};
+    const byHandle = {}; products.forEach((p) => { byHandle[p.handle] = p; });
+    const ranked = [];
+    for (const x of (best.text || '').matchAll(/href=["'](?:https?:\/\/[^"'\/]+)?\/(?:collections\/[^"'\/]+\/)?products\/([a-z0-9][^"'?#\/]*)/gi)) {
+      const h = decodeURIComponent(x[1]).toLowerCase();
+      if (!ranked.includes(h)) ranked.push(h);
+    }
+    const now = Date.now();
+    const out = [];
+    products.forEach((p) => {
+      const rank = ranked.indexOf(p.handle) + 1;                       // 0 = not in the top list
+      const out_ = p.variants.length && p.variants.every((v) => v.available === false);
+      const added = Date.parse(p.published_at || p.created_at || '') || 0;
+      const fresh = added && now - added < 30 * DAY;
+      const prices = p.variants.map((v) => Number(v.price) || 0).filter((x) => x > 0);
+      let off = 0; p.variants.forEach((v) => { const c = Number(v.compare_at_price) || 0, pr = Number(v.price) || 0; if (c > pr && pr > 0) off = Math.max(off, Math.round((1 - pr / c) * 100)); });
+      let pts = 0;
+      if (rank && rank <= 10) pts += 11 - rank;
+      if (out_) pts += 4;
+      if (fresh) pts += 2;
+      if (off) pts += 1;
+      if (pts < 3) return;                                              // keep only products with a real signal
+      out.push({ domain, name: m.name || domain, currency: m.currency || '', title: p.title, handle: p.handle, img: p.images && p.images[0] ? p.images[0].src : '', price: prices.length ? Math.min(...prices) : 0, off, rank: rank && rank <= 10 ? rank : 0, soldOut: out_, added: fresh ? added : 0, pts });
+    });
+    return out;
+  }
+
+  async function findWinners(category, say) {
+    if (!window.SS || !window.SS.sb) throw new Error('Not available right now.');
+    const { data, error } = await window.SS.sb.rpc('similar_stores', { p_category: category, p_exclude: '', p_limit: 12 });
+    if (error) throw new Error(/Upgrade/i.test(error.message) ? 'This is for upgraded users.' : 'Could not load stores for this niche. Try again.');
+    const stores = Array.isArray(data) ? data : [];
+    if (!stores.length) throw new Error(`No ${category} stores in your list yet. Try another niche.`);
+    const all = []; let done = 0, scanned = 0, next = 0;
+    const worker = async () => {
+      while (next < stores.length) {
+        const s = stores[next++];
+        try { const r = await scanStore(s.domain); if (r) { scanned++; all.push(...r); } } catch { /* skip this store */ }
+        done++; say(`Scanning stores… ${done} of ${stores.length}`);
+      }
+    };
+    await Promise.all([worker(), worker(), worker()]);
+    const key = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    const groups = new Map();
+    for (const p of all) {
+      const k = key(p.title);
+      const g = groups.get(k) || { best: p, pts: 0, stores: new Set(), items: [] };
+      g.pts += p.pts; g.stores.add(p.domain); g.items.push(p);
+      if (p.pts > g.best.pts) g.best = p;
+      groups.set(k, g);
+    }
+    const list = [...groups.values()].map((g) => ({ ...g.best, total: g.pts + (g.stores.size > 1 ? 3 * (g.stores.size - 1) : 0), seen: g.stores.size })).sort((a, b) => b.total - a.total).slice(0, 20);
+    return { category, scanned, total: stores.length, list };
+  }
+
+  function renderWinners(w) {
+    if (!w.list.length) return `<p class="spy-warn">We scanned ${w.scanned} stores but found no clear winners. Try another niche or run it again for a different set of stores.</p>`;
+    const cards = w.list.map((p, i) => {
+      const href = `https://${p.domain}/products/${encodeURIComponent(p.handle)}`;
+      const tags = [p.rank ? `Best seller #${p.rank}` : '', p.soldOut ? 'Sold out' : '', p.added ? `Added ${ago(p.added)}` : '', p.seen > 1 ? `Seen in ${p.seen} stores` : ''].filter(Boolean);
+      return `<div class="spy-prod spy-win"><a href="${esc(href)}" target="_blank" rel="noopener noreferrer" class="spy-winlink">
+        <div class="spy-img">${p.img ? `<img src="${esc(p.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span>No image</span>'}<b class="spy-rank">${i + 1}</b></div>
+        <div class="spy-pt">${esc(p.title)}</div>
+        <div class="spy-pp">${esc(money(p.price, p.currency))}${p.off ? ` <em>${p.off}% off</em>` : ''}</div></a>
+        <div class="spy-tagrow">${tags.map((t) => `<span>${esc(t)}</span>`).join('')}</div>
+        <button type="button" class="btn small spy-spy" data-spy="${esc(p.domain)}">Spy on ${esc(p.name)}</button></div>`;
+    }).join('');
+    return `<section class="spy-sec"><h3>Winning products in ${esc(w.category)}</h3>
+      <p class="spy-hint">We read ${w.scanned} recent ${esc(w.category)} stores and ranked the products by best-seller position, sold-out status, new launches and how many stores carry them.</p>
+      <div class="spy-prods">${cards}</div></section>`;
+  }
+
+  async function runWinners() {
+    const cat = $('#winCat').value, st = $('#spyStatus');
+    if (!canSpy()) { open(); return; }
+    if (!cat) { st.textContent = 'Choose a niche first.'; return; }
+    const btn = $('#winGo'); btn.disabled = true; $('#winOut').innerHTML = ''; st.textContent = 'Finding stores…';
+    try { const w = await findWinners(cat, (t) => { st.textContent = t; }); $('#winOut').innerHTML = renderWinners(w); st.textContent = ''; }
+    catch (e) { st.textContent = e.message || 'Something went wrong. Try again.'; }
+    btn.disabled = false;
+  }
+
+  function setTab(name) {
+    document.querySelectorAll('.spy-tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
+    $('#spyPanelStore').classList.toggle('hidden', name !== 'store');
+    $('#spyPanelWin').classList.toggle('hidden', name !== 'win');
+    $('#spyOut').classList.toggle('hidden', name !== 'store');
+    $('#winOut').classList.toggle('hidden', name !== 'win');
+    $('#spyStatus').textContent = '';
+  }
+
   /* ---------- the page ---------- */
   let reports = [];            // stores added to the comparison (max 3)
   let lastMain = null;
@@ -162,6 +262,10 @@
     const ok = canSpy();
     $('#spyLock').classList.toggle('hidden', ok);
     $('#spyForm').classList.toggle('hidden', !ok);
+    $('#spyTabs').classList.toggle('hidden', !ok);
+    $('#spyCta').classList.toggle('hidden', ok);
+    if (ok) { const sel = $('#winCat'); if (sel && sel.options.length < 2 && D.categories) { D.categories.filter((c) => c !== 'General').forEach((c) => sel.add(new Option(c, c))); } setTab('store'); }
+    else { $('#spyPanelStore').classList.add('hidden'); $('#spyPanelWin').classList.add('hidden'); }
     if (location.hash !== '#spy') history.pushState(null, '', '#spy');
     $('#spyPage').scrollTop = 0;
     if (ok) setTimeout(() => $('#spyInput').focus({ preventScroll: true }), 80);
@@ -240,6 +344,9 @@
     const t = e.target;
     if (t.closest('#spyBtn')) open();
     else if (t.closest('#spyBack')) close();
+    else if (t.closest('.spy-tab')) setTab(t.closest('.spy-tab').dataset.tab);
+    else if (t.closest('#winGo')) runWinners();
+    else if (t.closest('[data-spy]')) { const d = t.closest('[data-spy]').dataset.spy; setTab('store'); $('#spyInput').value = d; run(d, false); window.scrollTo(0, 0); $('#spyPage').scrollTop = 0; }
     else if (t.closest('#spyGo')) run($('#spyInput').value, false);
     else if (t.closest('#spyCmpGo')) { run($('#spyCmpInput').value, true); }
     else if (t.closest('[data-cmp]')) run(t.closest('[data-cmp]').dataset.cmp, true);

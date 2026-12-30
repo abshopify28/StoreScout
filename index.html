@@ -501,39 +501,87 @@
     </header>
     <div class="spy-wrap">
       <section class="spy-hero">
-        <h1>See what other stores sell, <em>and how they sell it.</em></h1>
-        <p class="spy-lead">Paste the link of any Shopify store. In a minute you see its best-selling products, what it just added, what sold out, and the marketing tools behind its sales. Then compare it with similar stores.</p>
+        <h1>Find winning products, and see exactly <em>how other stores sell them.</em></h1>
+        <p class="spy-lead">Most store owners pick products by guessing and copy marketing by luck. Spy on Stores gives you a shortcut. See which products other stores rank as best sellers, which ones keep selling out, and the ads, emails and offers behind them. Then put similar stores side by side and decide with facts, not hunches.</p>
+        <ul class="spy-chips"><li>Winning products by niche</li><li>Best sellers and sold-out items</li><li>Ad, email and review tools</li><li>Compare up to 3 stores</li></ul>
       </section>
 
       <section class="spy-tool">
         <div id="spyLock" class="spy-lockbox hidden">
+          <h2 class="spy-lock-h">Unlock Spy on Stores</h2>
           <div class="spy-lockrow"><input type="text" disabled placeholder="example-store.com" aria-label="Store link (locked)"><button class="btn primary spy-upgrade" type="button">Upgrade</button></div>
-          <p class="spy-fine">Spy on Stores is for upgraded users. Upgrade to unlock it, along with every lead and ready-to-send messages.</p>
+          <p class="spy-fine">Spy on Stores is for upgraded users. Upgrade to spy on any Shopify store, find winning products in your niche, compare stores, and unlock every lead with ready-to-send messages.</p>
         </div>
-        <div id="spyForm">
-          <label for="spyInput" class="spy-label">Store link</label>
-          <div class="spy-form"><input id="spyInput" type="text" placeholder="example-store.com" autocomplete="off" spellcheck="false"><button id="spyGo" class="btn primary" type="button">Spy on this store</button></div>
+        <div id="spyTabs" class="spy-tabs hidden" role="tablist">
+          <button class="spy-tab" role="tab" data-tab="store" aria-selected="true" type="button">Spy on a store</button>
+          <button class="spy-tab" role="tab" data-tab="win" aria-selected="false" type="button">Find winning products</button>
+        </div>
+        <div id="spyPanelStore">
+          <div id="spyForm">
+            <label for="spyInput" class="spy-label">Paste a store link</label>
+            <div class="spy-form"><input id="spyInput" type="text" placeholder="example-store.com" autocomplete="off" spellcheck="false"><button id="spyGo" class="btn primary" type="button">Spy on this store</button></div>
+          </div>
+        </div>
+        <div id="spyPanelWin" class="hidden">
+          <label for="winCat" class="spy-label">Choose a niche</label>
+          <div class="spy-form"><select id="winCat"><option value="">Pick a niche…</option></select><button id="winGo" class="btn primary" type="button">Find winning products</button></div>
+          <p class="spy-fine">We read a dozen recent stores in that niche and rank their products by best-seller position, sold-out status and new launches. It takes about a minute.</p>
         </div>
         <p id="spyStatus" class="spy-fine" aria-live="polite"></p>
       </section>
 
       <div id="spyOut"></div>
+      <div id="winOut" class="hidden"></div>
 
       <section class="spy-about">
         <h2>Why it is worth using</h2>
         <div class="spy-cards">
-          <div><h3>Pick products with proof</h3><p>See which products a store ranks as best sellers, instead of guessing what will sell.</p></div>
-          <div><h3>Learn how they get customers</h3><p>See which ad channels, email tools, reviews and offers sit behind a store's sales.</p></div>
-          <div><h3>Spot demand early</h3><p>Sold-out and newly added products show what customers want right now.</p></div>
-          <div><h3>Compare side by side</h3><p>Set two or three stores next to each other: prices, new products, activity and marketing.</p></div>
+          <div><h3>Skip the guesswork</h3><p>Start from products that other stores already push to the top of their shop, instead of betting your money on a hunch.</p></div>
+          <div><h3>Catch trends early</h3><p>Sold-out products and fresh launches show what customers want right now, while most people have not noticed yet.</p></div>
+          <div><h3>Learn the marketing</h3><p>See which ad channels, email tools, review apps, upsells and offers a busy store leans on, then borrow the ideas.</p></div>
+          <div><h3>Save hours of research</h3><p>What used to take an afternoon of clicking through stores now takes a minute.</p></div>
+          <div><h3>Compare before you commit</h3><p>Put two or three stores next to each other: prices, new products, activity and marketing tools.</p></div>
+          <div><h3>Pitch with proof</h3><p>Open a lead's store, spot what it is missing, and message the owner with facts they cannot ignore.</p></div>
         </div>
+
+        <h2>What is inside every report</h2>
+        <ul class="spy-list">
+          <li><b>Activity level</b> with sold-out products, new products in 30 days, and total products.</li>
+          <li><b>Trending products</b> ranked the way the store itself ranks its best sellers, with photo, price and discount.</li>
+          <li><b>Sold-out and newest products</b>, the clearest signs of demand and of what they are testing.</li>
+          <li><b>Prices and offers</b>: price range, typical price and how much is on sale.</li>
+          <li><b>How they get sales</b>: ad tracking for Meta, TikTok, Google and Pinterest, email, reviews, upsells, subscriptions, chat and more.</li>
+          <li><b>Similar stores</b> from your StoreScout list, ready to compare in one click.</li>
+        </ul>
+
         <h2>How it works</h2>
         <ol class="spy-steps">
-          <li><b>Paste a store link.</b> Any Shopify store: a competitor, a store you admire, or a lead.</li>
-          <li><b>Read the report.</b> Trending products with prices and discounts, new and sold-out items, and how the store gets sales.</li>
-          <li><b>Compare similar stores.</b> We suggest stores that sell the same kind of products. Tap Compare to see them next to each other.</li>
+          <li><b>Pick your way in.</b> Paste a store link, or choose a niche and let us find its winning products.</li>
+          <li><b>Read the report.</b> Best sellers, new and sold-out products, and how the store gets sales.</li>
+          <li><b>Compare similar stores.</b> Tap Compare on a suggested store to see it next to the one you checked.</li>
+          <li><b>Take action.</b> Add the winning products to your shop, copy the marketing that works, or message a lead with real facts.</li>
         </ol>
-        <p class="spy-fine"><b>Know before you copy.</b> Sold-out products, new launches and the tools behind a store's growth show you how busy it really is, so you can follow the stores that are already winning.</p>
+
+        <h2>Who it is for</h2>
+        <div class="spy-cards">
+          <div><h3>Store owners and dropshippers</h3><p>Choose products and marketing channels with evidence behind them.</p></div>
+          <div><h3>Freelancers and agencies</h3><p>Walk into every pitch knowing the store's best sellers and what it is missing.</p></div>
+          <div><h3>App and theme sellers</h3><p>See which tools a store already runs, and where yours fits.</p></div>
+        </div>
+
+        <h2>Common questions</h2>
+        <div class="spy-faq">
+          <details><summary>Does it show exact sales?</summary><p>Shopify keeps every store's revenue private, so no tool can read exact sales from outside. Spy on Stores shows the signals that tell you how busy a store is: best-seller rank, sold-out products, new launches and the marketing behind them. We never invent a dollar figure.</p></details>
+          <details><summary>How are winning products chosen?</summary><p>Each product earns points for its best-seller position, for selling out, for being newly added and for being carried by more than one store. The products with the most points rise to the top.</p></details>
+          <details><summary>Which stores can I check?</summary><p>Shopify stores give the full report. Other platforms show what is on the home page.</p></details>
+          <details><summary>Does the store know I looked?</summary><p>No. We read the same public pages any visitor can open.</p></details>
+        </div>
+
+        <div id="spyCta" class="spy-cta hidden">
+          <h2>Ready to find your next winning product?</h2>
+          <p>Upgrade for $25 and get 30 days of Spy on Stores, every lead, ready-to-send messages and store comparison. Nothing renews on its own.</p>
+          <button class="btn primary spy-upgrade" type="button">Upgrade now</button>
+        </div>
       </section>
     </div>
   </div>
