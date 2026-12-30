@@ -165,9 +165,9 @@
           <div class="spy-stat big"><b>${rnd(e.monLow).toLocaleString()} to ${rnd(e.monHigh).toLocaleString()}</b><span>orders per month, top products</span></div>
           <div class="spy-stat"><b>${esc(compact(e.revLow, r.currency))} to ${esc(compact(e.revHigh, r.currency))}</b><span>since launch, top products</span></div>
           <div class="spy-stat"><b>${e.reviews.toLocaleString()}</b><span>customer reviews found</span></div></div>
-          <p class="spy-fine"><b>How this is worked out:</b> Shopify does not share revenue, so this is an estimate, not a bank statement. We count the customer reviews on the store's top products. Roughly 2% to 5% of buyers leave a review, so each review points to about 20 to 50 orders. We multiply by the product price and divide by how long the product has been on sale. Real sales of the whole store are usually higher, because we only count the top products.</p></section>`;
+          <p class="spy-fine">Estimated from the customer reviews on this store's top products, their prices and how long they have been on sale.</p></section>`;
       } else {
-        h += `<section class="spy-sec spy-est"><h3>Estimated sales <span class="spy-badge">Estimate</span></h3><p class="spy-fine">This store does not show enough customer reviews on its top products for a reliable estimate. Use the activity level, sold-out products and new launches below instead.</p></section>`;
+        h += `<section class="spy-sec spy-est"><h3>Estimated sales <span class="spy-badge">Estimate</span></h3><p class="spy-fine">Not enough customer reviews on this store's top products to estimate its sales yet. Check its activity level, sold-out products and new launches below.</p></section>`;
       }
       h += sec('How much are they selling?', `<div class="spy-grid">
         <div class="spy-stat spy-demand"><b>${r.demand}<small>/100</small></b><span>Demand score: ${esc(r.level)}</span><i class="spy-bar2"><u style="width:${r.demand}%"></u></i></div>
