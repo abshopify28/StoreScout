@@ -29,7 +29,7 @@
     const size = () => { if (!canvas) return; canvas.width = innerWidth; canvas.height = innerHeight; };
     size(); addEventListener('resize', size);
     const colors = ['#ffd700', '#ffe98a', '#ffffff', '#ff7ab6', '#7ad7ff', '#b69cff'];
-    const count = innerWidth < 700 ? 45 : 90;
+    const count = innerWidth < 700 ? 22 : 50;
     const make = (top) => ({
       x: Math.random() * canvas.width, y: top ? Math.random() * canvas.height : -10,
       r: 2 + Math.random() * 4, v: 0.6 + Math.random() * 1.4, s: Math.random() * Math.PI * 2,
@@ -41,7 +41,11 @@
       for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4, rr = i % 2 ? r * 0.4 : r * 1.6; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
       ctx.closePath(); ctx.fill();
     };
+    let last = 0;
     const tick = (t) => {
+      raf = requestAnimationFrame(tick);
+      if (document.hidden || t - last < 34) return;      // about 30 frames a second, and nothing in a hidden tab
+      last = t;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       flakes.forEach((f, i) => {
         f.y += f.v; f.x += Math.sin(t / 900 + f.s) * 0.6;
@@ -50,7 +54,6 @@
         ctx.fillStyle = f.c;
         if (f.star) star(f.x, f.y, f.r * 0.8); else { ctx.beginPath(); ctx.arc(f.x, f.y, f.r * 0.7, 0, 7); ctx.fill(); }
       });
-      raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
 

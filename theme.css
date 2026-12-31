@@ -161,9 +161,9 @@ tbody tr:nth-child(even) { background: rgba(18,160,107,.045); }
 .leads-table td:nth-child(13) select { width: 100%; }
 .leads-table td:nth-child(14) { position: absolute; top: 12px; right: 12px; }
 .leads-table td:nth-child(14)::before { content: none; }
-.leads-table tr.lock-note, .leads-table tr:has(> td[colspan]) { grid-column: 1/-1; display: block; box-shadow: none; background: #fff3cf !important; transform: none; }
-.leads-table tr:has(> td[colspan]) td { position: static; width: auto; height: auto; background: none; color: inherit; display: block; border-radius: 0; font-size: 14px; }
-.leads-table tr:has(> td[colspan]) td::before { content: none; }
+.leads-table tr.lock-note, .leads-table tr.more-row { grid-column: 1/-1; display: block; box-shadow: none; background: #fff3cf !important; transform: none; }
+.leads-table tr.lock-note td, .leads-table tr.more-row td { position: static; width: auto; height: auto; background: none; color: inherit; display: block; border-radius: 0; font-size: 14px; }
+.leads-table tr.lock-note td::before, .leads-table tr.more-row td::before { content: none; }
 .store-name { white-space: normal; font-size: 16px; font-weight: 800; }
 
 /* desktop: filter side panel + content */
@@ -188,10 +188,8 @@ tbody tr:nth-child(even) { background: rgba(18,160,107,.045); }
 }
 
 /* hide empty lead fields so cards stay short */
-.leads-table td:nth-child(10):has(.soc-row > .sub:only-child),
-.leads-table td:nth-child(11):has(.chips > .sub:only-child),
-.leads-table td:nth-child(11):has(.chips:empty),
-.leads-table td:nth-child(12):has(.chips:empty) { display: none; }
+/* empty fields are marked .nv by script.js */
+.leads-table td.nv { display: none; }
 .focus .chip, .focus .chips button { font-size: 13px; padding: 6px 11px; }
 .focus .chips { gap: 8px; }
 
@@ -206,3 +204,15 @@ tbody tr:nth-child(even) { background: rgba(18,160,107,.045); }
 .leads-table tr.locked td:nth-child(n+5) { display: block; }
 .leads-table tr.lock-note { padding: 14px 16px; }
 .leads-table tr.lock-note td { padding: 0; text-align: left; }
+
+/* ===== SPEED ===== */
+.leads-table tbody tr { content-visibility: auto; contain-intrinsic-size: auto 380px; transition: none; }
+.leads-table tbody tr:hover { transform: none; }
+.leads-table tr.more-row { background: none !important; border: 0; box-shadow: none; text-align: center; content-visibility: visible; }
+.leads-table tr.more-row td { text-align: center; }
+#leadsBody.busy { opacity: .45; pointer-events: none; transition: opacity .1s; }
+button, .btn, .day, .chip, a, select, summary { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.day, .chip, .btn { transition: none; }
+.day:active, .chip:active, .btn:active { transform: translateY(2px); }
+.modal { backdrop-filter: none; }
+html { scroll-behavior: auto; }

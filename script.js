@@ -568,14 +568,45 @@ function renderDays(baseRows) {
     : (dayCounts ? (loadError || 'Click a date to see the stores launched that day.') : 'Click a date to see the stores launched that day, or choose All dates.');
 }
 
+let renderLimit = 60, skipChips = false;
+const dayCache = new Map();     // day -> { t, data }  (kept for 2 minutes, makes repeat clicks instant)
+const dayPending = new Map();   // day -> promise (started on finger-down, before the click lands)
+const tzName = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+function fetchDay(day) {
+  const c = dayCache.get(day);
+  if (c && Date.now() - c.t < 120000) return Promise.resolve(c.res);
+  if (dayPending.has(day)) return dayPending.get(day);
+  const p = window.SS.sb.rpc('stores_for_day', { p_day: day, tz: tzName() }).then((res) => {
+    dayPending.delete(day);
+    if (!res.error) dayCache.set(day, { t: Date.now(), res });
+    return res;
+  }, (e) => { dayPending.delete(day); return { error: e, data: null }; });
+  dayPending.set(day, p);
+  return p;
+}
+function markDay(k) {                       // update the date buttons instantly, no full redraw
+  document.querySelectorAll('#dayStrip .day').forEach((b) => b.classList.toggle('on', b.dataset.day === k && k !== ''));
+  const ph = document.querySelector('#dayStrip .pick-hint'); if (ph && k) ph.remove();
+}
+
 async function selectDay(k) {
   selectedDay = k || '';
+  renderLimit = 60;
   if (selectedDay) $('#fAge').value = '0';
-  if (dayCounts) { if (selectedDay) await loadDay(selectedDay); else { dbLeads = {}; $('#dbStatus').textContent = 'Pick a launch date to see its stores.'; } }
-  render();
+  markDay(selectedDay);
+  if (dayCounts) {
+    if (selectedDay) {
+      const body = $('#leadsBody'); body.classList.add('busy');
+      const mine = selectedDay;
+      await loadDay(selectedDay);
+      body.classList.remove('busy');
+      if (mine !== selectedDay) return;     // user already tapped another date
+    } else { dbLeads = {}; $('#dbStatus').textContent = 'Pick a launch date to see its stores.'; }
+  }
+  skipChips = true; render(); skipChips = false;
   if (selectedDay) {
     const on = $('#dayStrip .day.on');
-    if (on) on.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+    if (on) on.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'auto' });
   }
 }
 
@@ -683,9 +714,9 @@ function rowHTML(l, n) {
     <td>${esc(l.theme) || '–'}</td>
     <td>${waCell}</td>
     <td class="contact">${emails || '<span class="sub">no email found</span>'}</td>
-    <td><div class="soc-row">${socialCell || '<span class="sub">–</span>'}</div></td>
-    <td><div class="chips">${apps || '<span class="sub">–</span>'}</div></td>
-    <td><div class="chips">${gaps}</div></td>
+    <td${socialCell ? '' : ' class="nv"'}><div class="soc-row">${socialCell || '<span class="sub">–</span>'}</div></td>
+    <td${apps ? '' : ' class="nv"'}><div class="chips">${apps || '<span class="sub">–</span>'}</div></td>
+    <td${gaps ? '' : ' class="nv"'}><div class="chips">${gaps}</div></td>
     <td><select data-status="${esc(l.domain)}">${statuses}</select></td>
     <td><button class="del" data-del="${esc(l.domain)}" title="Remove">✕</button></td>
   </tr>`;
@@ -694,24 +725,25 @@ function rowHTML(l, n) {
 function render() {
   if (dayCounts && countsReady) { const k = filterKey(); if (k !== lastCountKey) { lastCountKey = k; refreshDayCounts(); } }
   refreshFilterOptions();
-  renderChips();
+  if (!skipChips) renderChips();
   renderDays(filteredLeads(true));
   const rows = filteredLeads();
   const total = allLeads().length;
   rows.sort((a, b) => (a.locked ? 1 : 0) - (b.locked ? 1 : 0));   // opened leads first, locked after
   let html = '', noteDone = false;
   const lockedN = rows.filter((l) => l.locked).length;
-  rows.slice(0, 1000).forEach((l, i) => {
+  rows.slice(0, renderLimit).forEach((l, i) => {
     if (l.locked && !noteDone) {
       noteDone = true;
       html += `<tr class="lock-note"><td colspan="14">🔒 <strong>${lockedN} more lead${lockedN === 1 ? '' : 's'}</strong> launched on this date. <a href="#" data-upgrade>Upgrade to unlock all leads</a></td></tr>`;
     }
     html += l.locked ? lockedRowHTML(l, i + 1) : rowHTML(l, i + 1);
   });
+  if (rows.length > renderLimit) html += `<tr class="more-row"><td colspan="14"><button type="button" class="btn" data-more>Show ${Math.min(60, rows.length - renderLimit)} more of ${rows.length - renderLimit} left</button></td></tr>`;
   $('#leadsBody').innerHTML = html;
   $('#leadCount').textContent = rows.length === total ? rows.length : `${rows.length} / ${total}`;
   $('#emptyState').classList.toggle('hidden', rows.length > 0);
-  $('#moreNote').classList.toggle('hidden', rows.length <= 1000);
+  $('#moreNote').classList.add('hidden');
 }
 
 /* ---------- CSV export ---------- */
@@ -754,7 +786,8 @@ function exportCSV() {
 async function loadDay(day) {
   const sb = window.SS.sb;
   $('#dbStatus').textContent = 'Loading leads…';
-  const { data, error } = await sb.rpc('stores_for_day', { p_day: day, tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' });
+  const { data, error } = await fetchDay(day);
+  if (day !== selectedDay) return;                    // a newer date was tapped meanwhile
   if (error) {
     dbLeads = {};
     $('#dbStatus').textContent = /ended|Upgrade/i.test(error.message) ? 'Your free trial has ended. Upgrade to see leads.' : `Could not load leads: ${error.message}`;
@@ -763,7 +796,7 @@ async function loadDay(day) {
   const next = {};
   for (const r of data || []) if (r.data && r.data.domain) next[r.data.domain] = r.data;
   dbLeads = next;
-  await showTrialStatus(Object.values(next).filter((l) => !l.locked).length, day, Object.keys(next).length);
+  showTrialStatus(Object.values(next).filter((l) => !l.locked).length, day, Object.keys(next).length);   // fills in a moment later
 }
 
 async function showTrialStatus(n, day, all) {
@@ -1025,6 +1058,13 @@ $('#dbMonths').addEventListener('change', loadDatabase);
 $('#dayStrip').addEventListener('click', (e) => {
   const b = e.target.closest('.day');
   if (b && b.dataset.day !== undefined) selectDay(b.dataset.day);
+});
+$('#dayStrip').addEventListener('pointerdown', (e) => {
+  const b = e.target.closest('.day');
+  if (b && b.dataset.day && dayCounts && window.SS && window.SS.sb) fetchDay(b.dataset.day);
+}, { passive: true });
+$('#leadsBody').addEventListener('click', (e) => {
+  if (e.target.closest('[data-more]')) { renderLimit += 60; render(); }
 });
 $('#dayPicker').addEventListener('change', (e) => selectDay(e.target.value));
 $('#fAge').addEventListener('change', () => { if ($('#fAge').value !== '0') { selectedDay = ''; render(); } });
