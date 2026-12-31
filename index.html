@@ -12,6 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="theme.css">
   <link rel="stylesheet" href="landing.css">
   <link rel="stylesheet" href="legal.css">
 </head>
@@ -46,18 +47,40 @@
 
   <!-- Home page for visitors who are not logged in -->
   <div id="landingView" class="hidden">
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <defs>
+        <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+        <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 8 8 6 8-6"/></symbol>
+        <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 5h16l-6 8v6l-4-2v-4z"/></symbol>
+        <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
+        <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+        <symbol id="i-puzzle" viewBox="0 0 24 24"><path d="M9 4h3v2a2 2 0 1 0 4 0V4h4v5h-2a2 2 0 1 0 0 4h2v7H4v-5h2a2 2 0 1 0 0-4H4V4z"/></symbol>
+        <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V4M4 20h16M8 16v-5M13 16V8M18 16v-9"/></symbol>
+        <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="3"/><path d="M11 18h2"/></symbol>
+        <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></symbol>
+        <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+        <symbol id="i-track" viewBox="0 0 24 24"><path d="M5 4h14v16H5zM9 9h6M9 13h6M9 17h3"/></symbol>
+      </defs>
+    </svg>
+
     <section class="ld-hero">
       <div class="ld-wrap">
-        <div>
+        <div class="ld-hero-copy">
+          <p class="ld-kicker"><span class="ld-dot"></span> New stores added every day</p>
           <h1>Be the first to message a <em>new online store.</em></h1>
           <p class="ld-lead">StoreScout lists online stores the day they launch, with the owner's email, WhatsApp and social links, and what the store is still missing. Pick a date, export the leads and start the conversation.</p>
           <div class="ld-cta">
             <a class="ld-btn main" href="#" data-auth="signup">Start free trial</a>
             <a class="ld-btn" href="#" data-auth="login">Log in</a>
           </div>
-          <p class="ld-fine"><span data-cfg="trialDays">3</span> days free. 15 new leads every day. No card needed.</p>
+          <ul class="ld-trust">
+            <li><svg class="ic"><use href="#i-check"/></svg><span data-cfg="trialDays">3</span> days free</li>
+            <li><svg class="ic"><use href="#i-check"/></svg>15 new leads a day</li>
+            <li><svg class="ic"><use href="#i-check"/></svg>No card needed</li>
+          </ul>
         </div>
-        <div aria-label="Example of the lead list">
+        <div class="ld-board" aria-label="Example of the lead list">
+          <span class="ld-sticker">New today <b>429</b></span>
           <div class="ld-sample">
             <div class="ld-sample-bar"><span>Launch date</span><b>Example data</b></div>
             <div class="ld-days">
@@ -67,10 +90,10 @@
               <div class="ld-day">Mon<b>Dec 14</b>318</div>
             </div>
             <div class="ld-rows">
-              <div class="ld-row"><div><strong>Juniper &amp; Oak Candles</strong><span class="sub">Home &amp; Garden · United States</span></div><span class="sub">No reviews yet</span><div class="ld-pills"><span class="ld-pill em">Email</span><span class="ld-pill ig">IG</span></div></div>
-              <div class="ld-row"><div><strong>Kora Skin Studio</strong><span class="sub">Beauty &amp; Skincare · Nigeria</span></div><span class="sub">Free theme</span><div class="ld-pills"><span class="ld-pill wa">WhatsApp</span><span class="ld-pill fb">FB</span></div></div>
-              <div class="ld-row lock"><div><strong>Hidden store name</strong><span class="sub">Fashion &amp; Apparel · Canada</span></div><span class="sub">No pixel</span><div class="ld-pills"><span class="ld-pill em">Email</span></div></div>
-              <div class="ld-row lock"><div><strong>Hidden store name</strong><span class="sub">Electronics · United Kingdom</span></div><span class="sub">No reviews</span><div class="ld-pills"><span class="ld-pill wa">WhatsApp</span></div></div>
+              <div class="ld-row"><div><strong>Juniper &amp; Oak Candles</strong><span class="sub">Home &amp; Garden · United States</span></div><span class="ld-gap">No reviews yet</span><div class="ld-pills"><span class="ld-pill dark">Email</span><span class="ld-pill ig">IG</span></div></div>
+              <div class="ld-row"><div><strong>Kora Skin Studio</strong><span class="sub">Beauty &amp; Skincare · Nigeria</span></div><span class="ld-gap">Free theme</span><div class="ld-pills"><span class="ld-pill wa">WhatsApp</span><span class="ld-pill fb">FB</span></div></div>
+              <div class="ld-row lock"><div><strong>Hidden store name</strong><span class="sub">Fashion &amp; Apparel · Canada</span></div><span class="ld-gap">No pixel</span><div class="ld-pills"><span class="ld-pill dark">Email</span></div></div>
+              <div class="ld-row lock"><div><strong>Hidden store name</strong><span class="sub">Electronics · United Kingdom</span></div><span class="ld-gap">No reviews</span><div class="ld-pills"><span class="ld-pill wa">WhatsApp</span></div></div>
             </div>
             <div class="ld-lock">🔒 Trial shows 15 leads a day. Upgrade to unlock the rest.</div>
           </div>
@@ -79,13 +102,20 @@
       </div>
     </section>
 
+    <section class="ld-strip" aria-label="Platforms">
+      <div class="ld-wrap">
+        <span>Stores from</span>
+        <b>Shopify</b><b>WordPress</b><b>Wix</b><b>Magento</b><b>Ecwid</b>
+      </div>
+    </section>
+
     <section class="ld-sec">
       <div class="ld-wrap">
         <h2>From new store to first message in three steps</h2>
         <div class="ld-steps">
-          <div class="ld-step"><b>1</b><h3>Pick a launch date</h3><p>Every date shows how many stores launched that day, so you choose where to look.</p></div>
-          <div class="ld-step"><b>2</b><h3>Review the leads</h3><p>See each store's category, country, products, theme, contacts and the gaps you could fix.</p></div>
-          <div class="ld-step"><b>3</b><h3>Export and reach out</h3><p>Download the list, then message the owner by email, WhatsApp or social media while the store is still new.</p></div>
+          <div class="ld-step"><span class="ld-num">1</span><svg class="ic big"><use href="#i-cal"/></svg><h3>Pick a launch date</h3><p>Every date shows how many stores launched that day, so you choose where to look.</p></div>
+          <div class="ld-step"><span class="ld-num">2</span><svg class="ic big"><use href="#i-target"/></svg><h3>Review the leads</h3><p>See each store's category, country, products, theme, contacts and the gaps you could fix.</p></div>
+          <div class="ld-step"><span class="ld-num">3</span><svg class="ic big"><use href="#i-mail"/></svg><h3>Export and reach out</h3><p>Download the list, then message the owner by email, WhatsApp or social media while the store is still new.</p></div>
         </div>
       </div>
     </section>
@@ -94,18 +124,35 @@
       <div class="ld-wrap">
         <h2>Everything you need to pitch a new store</h2>
         <p class="ld-intro">Each lead comes with what you need to decide whether to contact them, and what to say.</p>
-        <div class="ld-get">
-          <div><h3>Ways to reach the owner</h3><p>Business email, phone, WhatsApp and Instagram, Facebook, TikTok, X, Pinterest and YouTube links, where the store shows them.</p></div>
-          <div><h3>Gaps you can pitch</h3><p>Free theme, no reviews, no tracking pixel and more, so your first message is about something real.</p></div>
-          <div><h3>Filters that save time</h3><p>Narrow by launch date, niche, country, category, platform, social network or email.</p></div>
-          <div><h3>Counts that follow your filters</h3><p>Choose a platform or niche and every launch date updates to show how many stores match.</p></div>
-          <div><h3>Works on your phone</h3><p>Each lead becomes a clean card on a small screen, so you can work through the list anywhere.</p></div>
-          <div class="ld-msgfeat"><h3>Ready-to-send messages</h3><p>Open a lead and get a short message written for that store. Copy it, or open it straight in WhatsApp or your email app.</p></div>
-          <div><h3>Free Chrome extension</h3><p>See the platform and domain age of any website you visit. <a href="extension.html">Get the extension</a>.</p></div>
-          <div><h3>Track your outreach</h3><p>Mark each lead as New, Contacted, Replied, Won or Skip, and export the list as a CSV.</p></div>
+        <div class="ld-bento">
+          <div class="ld-tile wide"><svg class="ic"><use href="#i-mail"/></svg><h3>Ways to reach the owner</h3><p>Business email, phone, WhatsApp and Instagram, Facebook, TikTok, X, Pinterest and YouTube links, where the store shows them.</p></div>
+          <div class="ld-tile"><svg class="ic"><use href="#i-target"/></svg><h3>Gaps you can pitch</h3><p>Free theme, no reviews, no tracking pixel and more, so your first message is about something real.</p></div>
+          <div class="ld-tile"><svg class="ic"><use href="#i-filter"/></svg><h3>Filters that save time</h3><p>Narrow by launch date, niche, country, category, platform, social network or email.</p></div>
+          <div class="ld-tile"><svg class="ic"><use href="#i-chart"/></svg><h3>Counts that follow your filters</h3><p>Choose a platform or niche and every launch date updates to show how many stores match.</p></div>
+          <div class="ld-tile ld-msgfeat wide"><svg class="ic"><use href="#i-chat"/></svg><h3>Ready-to-send messages</h3><p>Open a lead and get a short message written for that store. Copy it, or open it straight in WhatsApp or your email app.</p></div>
+          <div class="ld-tile"><svg class="ic"><use href="#i-phone"/></svg><h3>Works on your phone</h3><p>Each lead becomes a clean card on a small screen, so you can work through the list anywhere.</p></div>
+          <div class="ld-tile"><svg class="ic"><use href="#i-puzzle"/></svg><h3>Free Chrome extension</h3><p>See the platform and domain age of any website you visit. <a href="extension.html">Get the extension</a>.</p></div>
+          <div class="ld-tile"><svg class="ic"><use href="#i-track"/></svg><h3>Track your outreach</h3><p>Mark each lead as New, Contacted, Replied, Won or Skip, and export the list as a CSV.</p></div>
         </div>
         <div class="ld-who"><span>Freelancers</span><span>Web developers</span><span>Marketing agencies</span><span>Store builders</span></div>
-        <p class="ld-plats"><b>Stores from:</b> Shopify, WordPress, Magento, Ecwid and Wix. More platforms are coming soon.</p>
+      </div>
+    </section>
+
+    <section class="ld-spy">
+      <div class="ld-wrap">
+        <div>
+          <p class="ld-kicker light">Spy on Stores</p>
+          <h2>Find winning products, and see how other stores sell them.</h2>
+          <p class="ld-lead">Paste any Shopify store link. See its best sellers, what just sold out, what it added this week and the ads, email and review tools behind its sales. Pick a niche and we rank the winning products for you.</p>
+          <div class="ld-cta"><a class="ld-btn yellow" href="spy.html">See how it works</a></div>
+        </div>
+        <div class="ld-spycard" aria-label="Example of a spy report">
+          <div class="ld-spyhead"><b>Example store</b><span>Estimated sales</span></div>
+          <div class="ld-spygrid"><div><b>#1</b><span>Best seller</span></div><div><b>12</b><span>Sold out</span></div><div><b>9</b><span>New this month</span></div></div>
+          <div class="ld-spybar"><i style="width:82%"></i></div>
+          <p class="ld-spyline">Meta ads · Email flows · Reviews · Upsells</p>
+          <p class="ld-cap light">Illustration only. Full access includes Spy on Stores.</p>
+        </div>
       </div>
     </section>
 
@@ -120,9 +167,10 @@
             <a class="ld-btn" href="#" data-auth="signup">Start free trial</a>
           </div>
           <div class="ld-plan pro">
-            <h3>Full access</h3>
+            <span class="ld-ribbon">Full access</span>
+            <h3>Everything unlocked</h3>
             <div class="ld-big"><span data-cfg="price">$25</span> <small>per month</small></div>
-            <ul><li>Every new store, every day, since December 2026</li><li>All contacts, social links and gaps</li><li>Unlimited export for any launch date</li><li>Pay by card or bank transfer</li></ul>
+            <ul><li>Every new store, every day, since December 2026</li><li>All contacts, social links and gaps</li><li>Spy on Stores and winning products</li><li>Unlimited export for any launch date</li><li>Pay by card or bank transfer</li></ul>
             <a class="ld-btn main" href="#" data-auth="signup">Upgrade</a>
           </div>
         </div>
@@ -146,7 +194,7 @@
     <section class="ld-final">
       <div class="ld-wrap">
         <h2>Your next client launched today.</h2>
-        <div class="ld-cta"><a class="ld-btn main" href="#" data-auth="signup">Start free trial</a><a class="ld-btn" href="extension.html">Get the Chrome extension</a></div>
+        <div class="ld-cta"><a class="ld-btn dark" href="#" data-auth="signup">Start free trial</a><a class="ld-btn" href="extension.html">Get the Chrome extension</a></div>
       </div>
     </section>
     <footer class="ld-foot"><div class="ld-wrap"><span>© 2026 StoreScout. All rights reserved.</span><span>Need help? <a class="support-link hidden" href="#" target="_blank" rel="noopener">Contact support on Telegram</a></span></div><div class="ld-wrap ld-legal"><nav class="legal-links" aria-label="Legal"><a href="terms.html">Terms &amp; Conditions</a><a href="privacy.html">Privacy Policy</a><a href="refund.html">Refund Policy</a></nav></div></footer>
