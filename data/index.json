@@ -1,20 +1,19 @@
 {
-  "updatedAt": 1798702995555,
-  "total": 17516,
+  "updatedAt": 1798723563273,
+  "total": 17548,
   "files": {},
   "since": "2026-12-01",
   "lastRun": {
-    "found": 48,
-    "checked": 1740,
-    "skippedOld": 0,
+    "found": 32,
+    "checked": 1731,
+    "skippedOld": 1,
     "platforms": {
-      "Shopify": 19,
-      "Wix": 1,
-      "WordPress": 27,
-      "Magento": 1
+      "Shopify": 15,
+      "WordPress": 16,
+      "Wix": 1
     },
-    "seconds": 1630
+    "seconds": 1635
   },
-  "dbCount": 17468,
+  "dbCount": 17516,
   "storage": "supabase"
 }
