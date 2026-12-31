@@ -135,3 +135,74 @@ tbody tr:nth-child(even) { background: rgba(18,160,107,.045); }
   #accountBox { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
   #accEmail { display: none; }
 }
+
+/* ===== NEW LAYOUT: filters in a side panel, leads as cards ===== */
+.leads-table { min-width: 0 !important; display: block; width: 100%; }
+.leads-table thead { display: none; }
+.table-wrap { overflow: visible; border: 0; background: transparent; box-shadow: none; }
+.leads-table tbody { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 18px; padding: 6px 6px 10px 2px; }
+.leads-table tbody tr { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px 12px; position: relative; background: var(--card) !important; border: 2px solid var(--ink); border-radius: 18px; box-shadow: 5px 5px 0 var(--ink); padding: 16px 16px 14px; align-content: start; transition: transform .12s, box-shadow .12s; }
+.leads-table tbody tr:hover { transform: translate(-2px,-2px); box-shadow: 7px 7px 0 var(--accent); }
+.leads-table td { display: block; padding: 0; border: 0 !important; min-width: 0; font-size: 13.5px; white-space: normal !important; }
+.leads-table td::before { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); margin-bottom: 3px; }
+.leads-table td:nth-child(1) { position: absolute; top: 14px; left: 14px; width: 24px; height: 24px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; }
+.leads-table td:nth-child(2) { grid-column: 1/-1; padding: 0 34px 10px 34px; border-bottom: 2px dashed var(--line, #d5e3dc) !important; }
+.leads-table td:nth-child(3) { grid-column: span 3; } .leads-table td:nth-child(3)::before { content: "Category"; }
+.leads-table td:nth-child(4) { grid-column: span 3; } .leads-table td:nth-child(4)::before { content: "Country"; }
+.leads-table td:nth-child(5) { grid-column: span 2; } .leads-table td:nth-child(5)::before { content: "Products"; }
+.leads-table td:nth-child(6) { grid-column: span 2; } .leads-table td:nth-child(6)::before { content: "Launched"; }
+.leads-table td:nth-child(7) { grid-column: span 2; } .leads-table td:nth-child(7)::before { content: "Theme"; }
+.leads-table td:nth-child(8) { grid-column: span 3; } .leads-table td:nth-child(8)::before { content: "WhatsApp"; }
+.leads-table td:nth-child(9) { grid-column: span 3; overflow-wrap: anywhere; } .leads-table td:nth-child(9)::before { content: "Email"; }
+.leads-table td:nth-child(10) { grid-column: 1/-1; } .leads-table td:nth-child(10)::before { content: "Social"; }
+.leads-table td:nth-child(11) { grid-column: 1/-1; } .leads-table td:nth-child(11)::before { content: "Apps they use"; }
+.leads-table td:nth-child(12) { grid-column: 1/-1; } .leads-table td:nth-child(12)::before { content: "What to pitch"; }
+.leads-table td:nth-child(13) { grid-column: span 4; } .leads-table td:nth-child(13)::before { content: "Lead status"; }
+.leads-table td:nth-child(13) select { width: 100%; }
+.leads-table td:nth-child(14) { position: absolute; top: 12px; right: 12px; }
+.leads-table td:nth-child(14)::before { content: none; }
+.leads-table tr.lock-note, .leads-table tr:has(> td[colspan]) { grid-column: 1/-1; display: block; box-shadow: none; background: #fff3cf !important; transform: none; }
+.leads-table tr:has(> td[colspan]) td { position: static; width: auto; height: auto; background: none; color: inherit; display: block; border-radius: 0; font-size: 14px; }
+.leads-table tr:has(> td[colspan]) td::before { content: none; }
+.store-name { white-space: normal; font-size: 16px; font-weight: 800; }
+
+/* desktop: filter side panel + content */
+@media (min-width: 1000px) {
+  .container { max-width: 1440px; display: grid; grid-template-columns: 340px minmax(0,1fr); column-gap: 26px; row-gap: 0; align-items: start; }
+  .container > * { margin-bottom: 20px; }
+  .container > * { grid-column: 2; min-width: 0; }
+  .container > .focus { grid-column: 1; grid-row: 1 / span 30; position: sticky; top: 14px; max-height: calc(100vh - 28px); overflow-y: auto; margin-bottom: 0; }
+  .focus .focus-head { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .focus .focus-head h2 { font-size: 22px; }
+  .focus .day-strip { display: grid; grid-template-columns: 1fr 1fr; overflow: visible; max-height: 330px; overflow-y: auto; }
+  .focus .day { min-width: 0; }
+  .focus .focus-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+  .focus .day-head { flex-direction: column; align-items: flex-start; }
+}
+@media (max-width: 999px) {
+  .container > .focus { position: static; }
+}
+@media (max-width: 700px) {
+  .leads-table tbody { grid-template-columns: 1fr; padding-right: 4px; }
+  .leads-table tbody tr { box-shadow: 4px 4px 0 var(--ink); }
+}
+
+/* hide empty lead fields so cards stay short */
+.leads-table td:nth-child(10):has(.soc-row > .sub:only-child),
+.leads-table td:nth-child(11):has(.chips > .sub:only-child),
+.leads-table td:nth-child(11):has(.chips:empty),
+.leads-table td:nth-child(12):has(.chips:empty) { display: none; }
+.focus .chip, .focus .chips button { font-size: 13px; padding: 6px 11px; }
+.focus .chips { gap: 8px; }
+
+/* make the new cards win over the older phone table rules */
+.leads-table td { position: static; min-height: 0; }
+.leads-table td::before { position: static !important; width: auto !important; top: auto !important; }
+.leads-table td:nth-child(1) { position: absolute; min-height: 0; padding: 0; }
+.leads-table td:nth-child(1)::before { content: "" !important; }
+.leads-table td:nth-child(14) { position: absolute; top: 12px; right: 12px; padding: 0; }
+.leads-table td:nth-child(2) { padding: 0 34px 10px 34px; }
+.leads-table td:empty { display: none; }
+.leads-table tr.locked td:nth-child(n+5) { display: block; }
+.leads-table tr.lock-note { padding: 14px 16px; }
+.leads-table tr.lock-note td { padding: 0; text-align: left; }
