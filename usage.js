@@ -8,6 +8,7 @@
     ['.wa-btn', 'whatsapp_click'], ['[data-status]', 'lead_status'],
   ];
   const LABEL = {
+    session: 'Opened the app',
     open_date: 'Opened a launch date', filter_chip: 'Used a platform/category filter', export_csv: 'Exported CSV', check_store: 'Checked stores',
     discover: 'Discovered domains', spy_open: 'Opened Spy on Stores', spy_use: 'Used Spy on Stores', message_helper: 'Used the message helper',
     upgrade_click: 'Clicked Upgrade', settings: 'Opened Settings', whatsapp_click: 'Clicked WhatsApp on a lead', lead_status: 'Changed a lead status', search: 'Searched leads',
@@ -107,7 +108,7 @@
     const users = d.users.map((u) => `<tr>
       <td><b>${esc(u.email)}</b><div class="sub">${u.plan === 'paid' ? 'Paid' : u.plan === 'trial' ? 'On trial' : 'Trial ended'}</div></td>
       <td>${ago(u.last_seen)}</td><td>${u.sessions}</td><td>${mins(u.minutes)}</td><td>${u.actions}</td>
-      <td>${(u.top || []).map((x) => `<span class="chip">${esc(label(x.ev))} · ${x.n}</span>`).join(' ') || '<span class="sub">–</span>'}</td></tr>`).join('');
+      <td>${(u.top || []).map((x) => `<span class="chip">${esc(label(x.ev))} · ${x.n}</span>`).join(' ') || '<span class="sub">–</span>'}</td><td><button type="button" class="btn small" data-uid="${esc(u.id)}" data-mail="${esc(u.email)}">View</button></td></tr>`).join('');
     pane.querySelector('.us-body').innerHTML = `
       <div class="us-tiles">
         ${tile(t.active_today, 'active today')}${tile(t.active_7d, 'active in 7 days')}${tile(t.active_period, `active in ${days} days`)}
@@ -117,7 +118,46 @@
       <h3>Active people per day</h3><div class="us-bars">${bars}</div>
       <h3>What people use</h3><div class="us-feats">${feats}</div>
       <h3>Each member</h3>
-      <div class="table-wrap"><table class="us-table"><thead><tr><th>Member</th><th>Last seen</th><th>Visits</th><th>Time</th><th>Actions</th><th>Most used</th></tr></thead><tbody>${users || '<tr><td colspan="6" class="sub">No members yet.</td></tr>'}</tbody></table></div>`;
+      <div class="table-wrap"><table class="us-table"><thead><tr><th>Member</th><th>Last seen</th><th>Visits</th><th>Time</th><th>Actions</th><th>Most used</th><th></th></tr></thead><tbody>${users || '<tr><td colspan="7" class="sub">No members yet.</td></tr>'}</tbody></table></div>`;
   }
+  /* one member's history */
+  const fmtT = (t) => new Date(t).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  const fmtD = (t) => new Date(String(t).slice(0, 10) + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  const evText = (e) => label(e.ev) + (e.ev === 'session' && e.meta ? ` (${e.meta.w === 'phone' ? 'phone' : 'computer'})` : '');
+  pane.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-uid]');
+    if (b) {
+      const body = pane.querySelector('.us-body');
+      body.innerHTML = '<p class="hint">Loading…</p>';
+      const { data, error } = await sb().rpc('admin_user_history', { p_user: b.dataset.uid, p_tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' });
+      if (error) { body.innerHTML = `<p class="hint">${/admin_user_history|does not exist|schema cache/i.test(error.message) ? 'Run the updated <b>supabase/usage-tracking.sql</b> in Supabase first.' : 'Error: ' + esc(error.message)}</p><button type="button" class="btn small" data-back>← Back</button>`; return; }
+      drawUser(data, b.dataset.mail); return;
+    }
+    if (e.target.closest('[data-back]')) loadUsage();
+  });
+  function drawUser(d, mail) {
+    const p = d.profile || {};
+    const list = (arr, f, none) => (arr && arr.length ? arr.map(f).join('') : `<p class="hint">${none}</p>`);
+    const row = (a, b) => `<div class="us-line"><span>${a}</span><b>${b}</b></div>`;
+    pane.querySelector('.us-body').innerHTML = `
+      <button type="button" class="btn small" data-back>← All members</button>
+      <h3>${esc(mail)}</h3>
+      <div class="us-tiles">
+        <div class="us-tile"><b>${p.joined ? fmtD(p.joined) : '–'}</b><span>signed up</span></div>
+        <div class="us-tile"><b>${p.last_sign_in ? ago(p.last_sign_in) : '–'}</b><span>last sign-in</span></div>
+        <div class="us-tile"><b>${p.paid_until && new Date(p.paid_until) > new Date() ? 'Paid' : p.trial_ends && new Date(p.trial_ends) > new Date() ? 'On trial' : 'Trial ended'}</b><span>${p.paid_until ? 'paid until ' + fmtD(p.paid_until) : p.trial_ends ? 'trial ends ' + fmtD(p.trial_ends) : ''}</span></div>
+      </div>
+      <h3>Recent activity</h3>
+      <div class="us-log">${list(d.events, (x) => row(fmtT(x.at), esc(evText(x))), 'Nothing tracked yet. Tracking started when you uploaded it; earlier history is below.')}</div>
+      <h3>Day by day (tracked)</h3>
+      <div class="us-log">${list(d.daily, (x) => row(fmtD(x.day), `${x.visits} visit${x.visits === 1 ? '' : 's'} · ${mins(x.minutes)} · ${x.actions} actions`), 'No tracked days yet.')}</div>
+      <h3>Before tracking: leads opened on trial</h3>
+      <div class="us-log">${list(d.unlocks, (x) => row(fmtD(x.day), x.n + ' new lead' + (x.n === 1 ? '' : 's') + ' opened'), 'None.')}</div>
+      <h3>Before tracking: stores checked</h3>
+      <div class="us-log">${list(d.checks, (x) => row(fmtD(x.day), x.n + ' store' + (x.n === 1 ? '' : 's') + ' checked'), 'None.')}</div>
+      <h3>Payments</h3>
+      <div class="us-log">${list(d.payments, (x) => row(fmtD(x.at), esc(x.currency || '') + ' ' + Math.round((x.amount || 0) / 100).toLocaleString() + ' · ' + x.days + ' days'), 'No payments.')}</div>`;
+  }
+
   pane.querySelector('.us-range').addEventListener('change', (e) => { days = Number(e.target.value); loadUsage(); });
 })();

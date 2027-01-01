@@ -237,3 +237,8 @@ html { scroll-behavior: auto; }
 .us-feat small { color: var(--muted); }
 .us-table { min-width: 720px; }
 @media (max-width: 700px) { .us-feat { grid-template-columns: 1fr 40px; } .us-track, .us-feat small { display: none; } }
+
+.us-log { border: 2px solid var(--ink); border-radius: 14px; background: var(--card); max-height: 340px; overflow-y: auto; }
+.us-line { display: flex; justify-content: space-between; gap: 12px; padding: 8px 12px; border-bottom: 1px solid var(--line, #dde8e2); font-size: 14px; }
+.us-line:last-child { border-bottom: 0; }
+.us-log .hint { padding: 10px 12px; margin: 0; }

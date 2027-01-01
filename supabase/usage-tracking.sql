@@ -93,7 +93,7 @@ begin
     'users', (
       select coalesce(jsonb_agg(r order by (r->>'last_seen') desc nulls last), '[]'::jsonb) from (
         select jsonb_build_object(
-          'email', m.email, 'joined', m.created_at, 'last_seen', s.last_seen,
+          'id', m.id, 'email', m.email, 'joined', m.created_at, 'last_seen', s.last_seen,
           'sessions', coalesce(pu.sessions, 0), 'minutes', round(coalesce(pu.minutes, 0)::numeric, 1),
           'actions', coalesce(pu.actions, 0), 'top', coalesce(t.top, '[]'::jsonb),
           'plan', case when m.paid_until > now() then 'paid' when m.trial_ends > now() then 'trial' else 'ended' end
@@ -111,3 +111,52 @@ begin
 end $$;
 revoke all on function public.admin_usage(int, text) from public, anon;
 grant execute on function public.admin_usage(int, text) to authenticated;
+
+-- One member's history (Admin > Activity > View). Works for the time before tracking too:
+-- sign-in, leads they opened, stores they checked and payments come from data you already have.
+create or replace function public.admin_user_history(p_user uuid, p_tz text default 'UTC')
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  tz text := case when exists (select 1 from pg_timezone_names where name = p_tz) then p_tz else 'UTC' end;
+  unl jsonb := '[]'::jsonb;
+  chk jsonb := '[]'::jsonb;
+  pay jsonb;
+  evs jsonb;
+  daily jsonb;
+  prof jsonb;
+begin
+  if not public.is_owner() then raise exception 'Owner only'; end if;
+
+  select jsonb_build_object('email', p.email, 'joined', p.created_at, 'trial_ends', p.trial_ends, 'paid_until', p.paid_until,
+                            'last_sign_in', u.last_sign_in_at)
+    into prof from profiles p left join auth.users u on u.id = p.id where p.id = p_user;
+
+  if to_regclass('public.trial_unlocks') is not null then
+    execute 'select coalesce(jsonb_agg(jsonb_build_object(''day'', d, ''n'', n) order by d desc), ''[]''::jsonb)
+             from (select unlocked_on as d, count(*) n from trial_unlocks where user_id = $1 group by 1 order by 1 desc limit 60) x'
+      into unl using p_user;
+  end if;
+  if to_regclass('public.check_domains') is not null then
+    execute 'select coalesce(jsonb_agg(jsonb_build_object(''day'', d, ''n'', n) order by d desc), ''[]''::jsonb)
+             from (select day as d, count(*) n from check_domains where user_id = $1 group by 1 order by 1 desc limit 60) x'
+      into chk using p_user;
+  end if;
+
+  select coalesce(jsonb_agg(jsonb_build_object('at', paid_at, 'amount', amount, 'currency', currency, 'days', days) order by paid_at desc), '[]'::jsonb)
+    into pay from payments where user_id = p_user;
+
+  select coalesce(jsonb_agg(jsonb_build_object('at', at, 'ev', ev, 'meta', meta) order by at desc), '[]'::jsonb)
+    into evs from (select at, ev, meta from usage_events where user_id = p_user and ev <> 'active' order by at desc limit 150) x;
+
+  select coalesce(jsonb_agg(jsonb_build_object('day', d, 'visits', v, 'minutes', round(m::numeric, 1), 'actions', a) order by d desc), '[]'::jsonb)
+    into daily from (
+      select (at at time zone tz)::date d,
+             count(*) filter (where ev = 'session') v,
+             coalesce(sum((meta->>'s')::numeric) filter (where ev = 'active'), 0) / 60 m,
+             count(*) filter (where ev not in ('session', 'active')) a
+      from usage_events where user_id = p_user group by 1 order by 1 desc limit 30) y;
+
+  return jsonb_build_object('profile', prof, 'unlocks', unl, 'checks', chk, 'payments', pay, 'events', evs, 'daily', daily);
+end $$;
+revoke all on function public.admin_user_history(uuid, text) from public, anon;
+grant execute on function public.admin_user_history(uuid, text) to authenticated;
