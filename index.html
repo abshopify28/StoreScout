@@ -333,7 +333,9 @@
   <section id="adminView" class="modal hidden">
     <div class="modal-card admin-card">
       <button id="adminClose" class="modal-x" type="button" aria-label="Close">✕</button>
-      <h2>Admin: accounts</h2>
+      <h2>Admin</h2>
+      <div class="adm-tabs"><button type="button" data-tab="accounts" class="on">Accounts</button><button type="button" data-tab="activity">Activity</button></div>
+      <div id="adminAccounts">
       <p id="adminStats" class="hint"></p>
       <input id="adminSearch" type="search" placeholder="Search email or note…">
       <div class="table-wrap admin-table">
@@ -343,6 +345,12 @@
         </table>
       </div>
       <p class="hint small"><b>Paid</b> buttons add paid access on top of any time left. <b>Trial</b> buttons add trial days and 15 extra leads for each day added (the 15 a day limit still applies). Type your own number of days in the box, then choose Add trial or Add paid. "Remove access" ends access now.</p>
+      </div>
+      <div id="usagePane" class="hidden">
+        <div class="us-head"><span class="hint">How members use the app (owner activity is left out).</span>
+          <select class="us-range" aria-label="Period"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option></select></div>
+        <div class="us-body"></div>
+      </div>
     </div>
   </section>
 
@@ -654,6 +662,7 @@
   <script src="account.js"></script>
   <script src="newyear.js"></script>
   <script src="spy.js"></script>
+  <script src="usage.js"></script>
   <script>
     (function () {
       var C = window.SS_CONFIG || {};
